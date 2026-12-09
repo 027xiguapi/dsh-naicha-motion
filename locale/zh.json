@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "手绘动画",
+    "description": "右侧栏的三步式手绘跟随动画工作台：① 选视觉风格（编辑式线稿 / 复古海报插画 / 3D 黏土风）；② 上传音轨与 SRT，或用一句话生成时间轴并切分镜；③ 生成逐镜静帧提示词与 Agent 任务，交给 hand-drawn-follow-animation skill 完成绘画，再由确定性 Python 渲染器出片与验收。",
+    "detail": "docs/DETAIL.md"
+  }
+}

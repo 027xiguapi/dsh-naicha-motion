@@ -1,0 +1,50 @@
+{
+  "version": 2,
+  "title": "一杯奶茶的手绘过程",
+  "style": "line-art",
+  "spec": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 24
+  },
+  "caption_safe_ratio": 0.24,
+  "final_hold_seconds": 0.9,
+  "seed": 7,
+  "audio": null,
+  "subtitles": {
+    "file": "audio/subtitles.srt",
+    "source": "demo",
+    "duration": 12.8,
+    "cues": [
+      { "start": 0, "end": 4.2, "text": "从一片茶叶开始。" },
+      { "start": 4.2, "end": 8.8, "text": "加奶，加糖，加珍珠。" },
+      { "start": 8.8, "end": 12.8, "text": "一杯奶茶，做好了。" }
+    ]
+  },
+  "scenes": [
+    {
+      "id": "scene-tea-leaves",
+      "title": "茶叶",
+      "image": "assets/scene-tea-leaves.png",
+      "duration": 4.2,
+      "narration": "从一片茶叶开始。",
+      "caption": true
+    },
+    {
+      "id": "scene-milk-tea",
+      "title": "奶茶",
+      "image": "assets/scene-milk-tea.png",
+      "duration": 4.6,
+      "narration": "加奶，加糖，加珍珠。",
+      "caption": true
+    },
+    {
+      "id": "scene-finish",
+      "title": "完成",
+      "image": "assets/scene-finish.png",
+      "duration": 4.0,
+      "narration": "一杯奶茶，做好了。",
+      "caption": true
+    }
+  ]
+}

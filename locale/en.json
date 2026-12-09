@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Hand-drawn animation",
+    "description": "A three-step workbench for hand-drawn follow animation: 1) pick a visual style (editorial line art / retro poster / clay 3D); 2) upload audio and an SRT, or generate a timeline from one sentence and split it into scenes; 3) generate per-scene still prompts plus an agent task that hands the drawing to the hand-drawn-follow-animation skill. A deterministic Python renderer then produces the film and its QA report.",
+    "detail": "docs/DETAIL.md"
+  }
+}

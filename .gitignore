@@ -1,0 +1,14 @@
+# runtime project data (created by the plugin at runtime)
+projects/
+
+# generated demo output (regenerate with: npm run check / python python/naicha_render.py film demo/project.json)
+demo/out/
+
+# local tooling / OS noise
+node_modules/
+.workbuddy-ai/
+__pycache__/
+*.pyc
+*.tmp
+.DS_Store
+Thumbs.db
