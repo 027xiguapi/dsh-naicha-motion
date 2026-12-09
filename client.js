@@ -207,6 +207,7 @@ window.__ModuleLoader__.load({
       const [report, setReport] = useState(null);
       const [preview, setPreview] = useState(null);
       const [previewFrame, setPreviewFrame] = useState(0);
+      const [playing, setPlaying] = useState(false);
       const [groupMode, setGroupMode] = useState('auto');
       const [maxSeconds, setMaxSeconds] = useState(6);
       const audioRef = useRef(null);
@@ -461,6 +462,17 @@ window.__ModuleLoader__.load({
       const previewIndex = scenePreview ? Math.min(Math.max(0, previewFrame), Math.max(0, scenePreview.frames - 1)) : 0;
       const previewSrc = scenePreview ? fileUrl(`out/preview/${scenePreview.dir}/${String(previewIndex).padStart(4, '0')}.jpg`) : '';
       const artwork = previewSrc || fileUrl(scene?.image);
+
+      // Play the rendered preview frames at the preview fps (10 by default).
+      useEffect(() => {
+        if (!playing || !scenePreview) return undefined;
+        const fps = Number(preview?.fps) || 10;
+        const last = Math.max(0, scenePreview.frames - 1);
+        const timer = setInterval(() => {
+          setPreviewFrame((frame) => (frame >= last ? 0 : frame + 1));
+        }, Math.max(33, Math.round(1000 / fps)));
+        return () => clearInterval(timer);
+      }, [playing, scenePreview, preview?.fps]);
       const shortCues = cues.filter((cue) => cue.end - cue.start < 1.4).length;
 
       /* ---------- render ---------- */
@@ -627,9 +639,10 @@ window.__ModuleLoader__.load({
         h('div', { className: 'nms-small' }, t.safe),
         preview && scenePreview ? h('div', { className: 'nms-row' },
           h('button', { className: 'nms-btn nms-btn-sm', disabled: previewFrame <= 0, onClick: () => setPreviewFrame((f) => Math.max(0, f - 1)) }, '‹'),
+          h('button', { className: 'nms-btn nms-btn-sm', onClick: () => setPlaying((v) => !v), title: playing ? '暂停' : '播放' }, playing ? '⏸' : '▶'),
           h('input', {
             type: 'range', min: 0, max: Math.max(0, scenePreview.frames - 1), value: previewIndex,
-            onChange: (e) => setPreviewFrame(Number(e.target.value)), style: { flex: 1 },
+            onChange: (e) => { setPlaying(false); setPreviewFrame(Number(e.target.value)); }, style: { flex: 1 },
           }),
           h('span', { className: 'nms-small' }, `${previewIndex + 1}/${scenePreview.frames} ${t.frame}`),
           h('button', { className: 'nms-btn nms-btn-sm', disabled: previewFrame >= scenePreview.frames - 1, onClick: () => setPreviewFrame((f) => Math.min(scenePreview.frames - 1, f + 1)) }, '›'),
@@ -705,6 +718,7 @@ window.__ModuleLoader__.load({
           guide: [{ id: 'editor', order: 42, title: () => language().title, description: () => language().description }],
         }), 'naicha-motion: sidebar tab type');
         ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({ name: 'sidebar.right.pane.tab', key: ID }, Panel)), 'naicha-motion: sidebar panel');
+        ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab.title', () => ctx.slots.register({ name: 'sidebar.right.pane.tab.title', key: ID }, () => h('span', null, `✍ ${language().title}`))), 'naicha-motion: sidebar tab title');
       },
     };
   },

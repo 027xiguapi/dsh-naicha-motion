@@ -38,7 +38,8 @@
   ],
   "scripts": {
     "check": "node --check index.js && node --check client.js && node --check client-standalone.js && node --check console.js && node --check styles.js && node --check subtitles.js && node --check prompt.js && node scripts/smoke-host.mjs && node scripts/check-client.mjs",
-    "dev": "node scripts/dev-server.mjs"
+    "dev": "node scripts/dev-server.mjs",
+    "audit": "node scripts/audit.mjs"
   },
   "keywords": [
     "deepseek",
