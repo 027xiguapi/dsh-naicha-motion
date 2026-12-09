@@ -9,6 +9,26 @@ window.__ModuleLoader__.load({
     const KIND = 'naicha-motion-workbench';
     const API = '/naicha/api';
 
+    // Sidebar start-page guide icon: hand holding a drawing pen.
+    // The host renders `entry.icon ?? CubeGlyph`, so supplying this replaces
+    // the default cube and drops its placeholder tint.
+    const DrawingHandIcon = ({ size = 24, className }) => h('svg', {
+      width: size, height: size, viewBox: '0 0 48 48', fill: 'none',
+      xmlns: 'http://www.w3.org/2000/svg', className, 'aria-hidden': 'true',
+    },
+      h('path', {
+        fillRule: 'evenodd', clipRule: 'evenodd',
+        d: 'M24 24V19L39 4L44 9L29 24H24Z',
+        fill: 'none', stroke: '#333', strokeWidth: 4,
+        strokeLinecap: 'round', strokeLinejoin: 'round',
+      }),
+      h('path', {
+        d: 'M16 24H9C6.23858 24 4 26.2386 4 29C4 31.7614 6.23858 34 9 34H39C41.7614 34 44 36.2386 44 39C44 41.7614 41.7614 44 39 44H18',
+        stroke: '#333', strokeWidth: 4,
+        strokeLinecap: 'round', strokeLinejoin: 'round',
+      }),
+    );
+
     const COPY = {
       zh: {
         title: '手绘动画工作台', project: '工程', newProject: '新建', newTitle: '手绘动画',
@@ -779,7 +799,7 @@ window.__ModuleLoader__.load({
           id: ID,
           kind: KIND,
           title: () => language().title,
-          guide: [{ id: 'editor', order: 42, title: () => language().title, description: () => language().description }],
+          guide: [{ id: 'editor', order: 42, icon: DrawingHandIcon, title: () => language().title, description: () => language().description }],
         }), 'naicha-motion: sidebar tab type');
         ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({ name: 'sidebar.right.pane.tab', key: ID }, Panel)), 'naicha-motion: sidebar panel');
         ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab.title', () => ctx.slots.register({ name: 'sidebar.right.pane.tab.title', key: ID }, () => h('span', null, `✍ ${language().title}`))), 'naicha-motion: sidebar tab title');

@@ -129,6 +129,7 @@ exportsObject.apply({
 assert.equal(tabType.kind, 'naicha-motion-workbench');
 assert.equal(typeof tabType.title, 'function');
 assert.equal(tabType.guide.length, 1, 'one quick card in the sidebar start page');
+assert.equal(typeof tabType.guide[0].icon, 'function', 'guide card must supply a custom icon component (not the host cube)');
 assert.ok(panel, 'the sidebar body must be registered');
 
 // Execute the component body once. Registration alone never evaluates hook
