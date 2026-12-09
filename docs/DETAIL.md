@@ -12,7 +12,7 @@ DeepSeek Harness 插件：右侧栏的三步式手绘跟随动画工作台，加
 
 ## 打开
 
-右侧栏的开始页有「手绘动画」卡片，点一下打开；也可以在 tab 条的 + 里选它。
+右侧栏的开始页有「手绘动画」卡片，点一下打开；也可以在 tab 条的 + 里选它。工作台右上角的「⧉ 调试台」另开一页做画面级调试（见下）。
 没有 DSH 时用本地预览：`node scripts/dev-server.mjs` → `http://127.0.0.1:4599/naicha/`。
 
 ## 三步流程
@@ -51,6 +51,34 @@ DeepSeek Harness 插件：右侧栏的三步式手绘跟随动画工作台，加
 硬约束来自 `styles.js` 的 `GLOBAL_RULES`，和渲染器的验收条件一一对应：16:9 单幅、主体落在上方 76%、无文字/手/水印、物体间留清晰间隙。
 
 下方还有镜头列表（导入静帧、改时长）、QA 报告和渲染按钮（预检 / 预览 / 导出 H.264）。
+
+## 调试台
+
+工作台右上角「⧉ 调试台」新开一页：`/naicha/console?project=<工程 id>`（本地预览 `http://127.0.0.1:4599/naicha/console?project=<id>`）。它直接读写同一个工程目录，和工作台、Agent 工具看到的是同一份 `project.json`。
+
+| 区域 | 能做什么 |
+|---|---|
+| 左栏镜头 | 切换镜头，圆点表示该镜已导入静帧，右侧显示时长 |
+| 中间画布 | **拖拽框选**新区域（拖动时半透明预览，小于画布 3% 的忽略）；已有区域按 `order` 叠显，选中项高亮 |
+| 画布底栏 | 改区域名称 / 顺序 / 权重，删除；列表末尾显示该区域分到的绘制秒数（预检后） |
+| 右侧日志 | 预检、预览、导出时的流式输出；`progress` 行就地刷新，勾「跟随」自动滚到底 |
+| 底部诊断表 | 逐镜 `路径点 / 笔尖距离 / 安全区 / 定格 / 状态`，点一行跳到该镜头 |
+| 底部时间轴 | 按 `duration` 比例画镜头条，条子按各区域**真实起止时间**分段着色（未预检时为虚线均分预估），一眼看出时间分配是否合理 |
+
+顶部按钮：**预检**（`plan`）、**渲染预览**（`preview`）、**导出 H.264**（`film`）、**中止**（断开流并杀掉子进程）。渲染走 `POST /naicha/api/projects/:id/render/stream`，返回 NDJSON，一行一个事件：
+
+```json
+{"event":"start","command":"plan","at":"2025-01-01T00:00:00.000Z"}
+{"event":"scene","index":0,"id":"s1"}
+{"event":"done","ok":true,"plan":".../out/plan.json","scenes":2,"summary":[]}
+{"event":"elapsed","seconds":1.82}
+{"event":"end","code":0,"aborted":false,"report":{"ok":true,...},"preview":null,"seconds":1.9}
+```
+
+`scene` / `done` / `elapsed` 由渲染器直接输出，`preview` 与 `film` 期间还会夹 `progress`（`phase` / `scene` / `done` / `total`）；`start` 与 `end` 是宿主加的，`end` 一定最后到达并带上本次的 QA 报告与耗时。渲染器非零退出时先补一个 `error` 事件再 `end`。
+
+区域顺序与权重的语义：先按 `order` 从小到大逐个区域画，区域内部再按路径走；一个区域分到的绘制时间 ∝ `路径点数 × weight`，所以调大 `weight` 就是「这块画得慢一点」。没有区域时整张静帧一次画完（`order` 为空、`weight` 为 1）。
+
 
 ## Agent 侧
 
@@ -96,7 +124,10 @@ python python\naicha_render.py film    <工程>\project.json
 | `POST /naicha/api/projects/:id/subtitles` | `{srt}` / `{cues}` / `{text, duration}` |
 | `POST /naicha/api/projects/:id/subtitles/apply` | `{cues, mode, maxSeconds}` → 镜头 |
 | `POST /naicha/api/projects/:id/prompt` | 提示词与 Agent 任务 |
-| `POST /naicha/api/projects/:id/render` | `{command}` |
+| `POST /naicha/api/projects/:id/render` | `{command}`，等渲染结束后一次性返回 |
+| `POST /naicha/api/projects/:id/render/stream` | `{command}`，NDJSON 流式返回渲染过程（调试台用的就是这个） |
+| `GET /naicha/api/projects/:id/file/<相对路径>` | 读工程内文件（静帧、音轨、成片），支持 `Range` |
+| `GET /naicha/console?project=<id>` | 调试台页面 |
 
 ## 环境
 
@@ -109,16 +140,16 @@ python python\naicha_render.py film    <工程>\project.json
 
 ```json
 "regions": [
-  {"name": "杯子", "order": 0, "rect": [0.30, 0.15, 0.70, 0.72]},
+  {"name": "杯子", "order": 0, "weight": 1.4, "rect": [0.30, 0.15, 0.70, 0.72]},
   {"name": "吸管", "order": 1, "rect": [0.55, 0.05, 0.70, 0.30]}
 ]
 ```
 
-`rect` 是相对画布的 `[x0, y0, x1, y1]`，每个区域画完才进入下一个。声明了 regions 的镜头，提示词里也会带「按顺序组织可分离物体」。
+`rect` 是相对画布的 `[x0, y0, x1, y1]`，每个区域画完才进入下一个。`weight` 可选，默认 1，范围 0.05–20：该区域分到的绘制时间 ∝ `路径点数 × weight`。声明了 regions 的镜头，提示词里也会带「按顺序组织可分离物体」。区域不用手写坐标——在调试台上拖一下就有了。
 
 ## QA 报告怎么读
 
-`out/render-report.json`（`plan` 写 `out/plan.json`）逐场给出：
+`out/render-report.json`（`plan` 写 `out/plan.json`）逐场给出。接口按本次命令返回对应的那份报告，不会把上一次预览/出片的结果当成本次预检结果：
 
 - `revealSync.maxSeedDistancePx <= limitPx`：每个像素出现时笔尖就在附近。
 - `captionSafeArea.unsafePixels == 0`：底部 24% 字幕带干净。

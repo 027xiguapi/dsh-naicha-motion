@@ -330,7 +330,8 @@
     app.append(el('div', { class: 'top' },
       el('b', { class: 'title' }, '手绘动画工作台'),
       select,
-      el('button', { disabled: state.busy, onclick: () => run(async () => { const created = await api('/projects', { method: 'POST', body: JSON.stringify({ title: '手绘动画' }) }); await refresh(); await open(created.id); }, '新建工程…') }, '新建')));
+      el('button', { disabled: state.busy, onclick: () => run(async () => { const created = await api('/projects', { method: 'POST', body: JSON.stringify({ title: '手绘动画' }) }); await refresh(); await open(created.id); }, '新建工程…') }, '新建'),
+      el('button', { disabled: !state.id, onclick: () => window.open(`/naicha/console?project=${encodeURIComponent(state.id)}`, '_blank') }, '⧉ 调试台')));
 
     if (!state.project) { app.append(el('div', { class: 'small' }, '新建工程开始。')); root.append(app); return; }
     app.append(stepBar());

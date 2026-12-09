@@ -37,6 +37,7 @@ window.__ModuleLoader__.load({
         qa: '质量报告', noReport: '尚无质量报告', save: '保存', saved: '已保存',
         qaOk: 'QA 通过', qaFail: 'QA 有问题', refreshPrompt: '重新生成提示词',
         missingStills: '个镜头还没有静帧，出片会是空白页',
+        console: '调试台', consoleHint: '打开调试台：实时日志、区域/顺序/权重编辑、QA 诊断',
         running: '正在处理…', ready: '就绪', apiError: '本地服务不可用。请重载 DSH 窗口或检查插件日志。',
         styleSaved: '风格已保存', audioSaved: '音轨已上传', srtSaved: '字幕已保存', realigned: '时间轴已按音轨对齐',
         empty: '新建工程开始。', promptReady: '提示词已生成',
@@ -69,6 +70,7 @@ window.__ModuleLoader__.load({
         qa: 'QA report', noReport: 'No QA report yet', save: 'Save', saved: 'Saved',
         qaOk: 'QA passed', qaFail: 'QA needs attention', refreshPrompt: 'Rebuild prompts',
         missingStills: 'scenes have no still yet — the film would be blank',
+        console: 'Console', consoleHint: 'Open the console: live logs, region/order/weight editing, QA diagnostics',
         running: 'Working…', ready: 'Ready', apiError: 'Local service unavailable. Reload DSH or check the plugin log.',
         styleSaved: 'Style saved', audioSaved: 'Audio uploaded', srtSaved: 'Subtitles saved', realigned: 'timeline re-aligned to audio',
         empty: 'Create a project to begin.', promptReady: 'Prompts ready',
@@ -306,6 +308,13 @@ window.__ModuleLoader__.load({
         finally { setBusy(false); }
       }, [api, openProject, refreshList, t]);
 
+      const openConsole = useCallback(() => {
+        if (!projectId) return;
+        const url = `${API.replace(/\/api$/, '')}/console?project=${encodeURIComponent(projectId)}`;
+        const win = window.open(url, '_blank');
+        if (!win) setStatus(url);
+      }, [projectId]);
+
       /* ---------- step 1: style ---------- */
       const chooseStyle = useCallback(async (id) => {
         if (!project) return;
@@ -460,6 +469,7 @@ window.__ModuleLoader__.load({
         h('select', { className: 'nms-select', value: projectId, onChange: (e) => openProject(e.target.value) },
           projects.map((row) => h('option', { key: row.id, value: row.id }, row.title))),
         h('button', { className: 'nms-btn nms-btn-sm', disabled: busy, onClick: newProject }, t.newProject),
+        h('button', { className: 'nms-btn nms-btn-sm', disabled: !projectId, onClick: openConsole, title: t.consoleHint }, `⧉ ${t.console}`),
       );
 
       const step1 = h('div', { className: 'nms-body' },

@@ -202,6 +202,7 @@ class Layer:
     end:float=0
     reveal_time:np.ndarray|None=None
     missing:int=0
+    weight:float=1.0
 
 
 @dataclass
@@ -220,6 +221,12 @@ class Scene:
 def safe_rect(rect,w,h):
     x0,y0,x1,y1=map(float,rect); x0,x1=sorted((x0,x1)); y0,y1=sorted((y0,y1))
     return tuple(int(round(clamp(v,0,1)*dim)) for v,dim in ((x0,w),(y0,h),(x1,w),(y1,h)))
+
+
+def region_weight(region):
+    """Relative drawing-time share for one region; 1.0 keeps route-length timing."""
+    try: return clamp(float(region.get('weight') or 1), .05, 20)
+    except (TypeError, ValueError): return 1.0
 
 
 def caption_layer(text,w,h,safe_ratio):
@@ -247,18 +254,20 @@ def build_scene(i,data,project,style,hand):
         entries=sorted(data['regions'],key=lambda r:(r.get('order',0),r.get('name',''))); masks=[]
         for j,r in enumerate(entries):
             x0,y0,x1,y1=safe_rect(r.get('rect',[0,0,1,1]),w,h); sub=np.zeros_like(mask); sub[y0:y1,x0:x1]=mask[y0:y1,x0:x1]
-            if sub.sum()>50:masks.append((r.get('name',f'object-{j+1}'),sub))
-    else: masks=[(data.get('title') or f'scene-{i+1}',mask)] if mask.any() else []
+            if sub.sum()>50:masks.append((r.get('name',f'object-{j+1}'),sub,region_weight(r)))
+    else: masks=[(data.get('title') or f'scene-{i+1}',mask,1.0)] if mask.any() else []
     layers=[]; nib=style.nib()
-    for name,m in masks:
+    for name,m,weight in masks:
         route=plan_route(m,style,nib)
         if len(route)<3:continue
         idx,missing=assign_reveal(m,route,nib)
-        layers.append(Layer(name,m,route,idx,missing=missing))
+        layers.append(Layer(name,m,route,idx,missing=missing,weight=weight))
     duration=float(data.get('duration') or 4); hold=float(project.get('final_hold_seconds',.9)); drawing=max(.5,duration-hold)
-    count=max(1,sum(max(1,len(x.route)) for x in layers)); cursor=0
-    for layer in layers:
-        span=drawing*max(1,len(layer.route))/count; layer.start=cursor; layer.end=cursor+span; cursor=layer.end
+    # Time per layer: route length keeps dense areas readable, `weight` lets the
+    # console bias a region's share (1.0 = route-length proportional, the default).
+    weights=[max(1,len(x.route))*max(.05,x.weight) for x in layers]; count=max(1e-6,sum(weights)); cursor=0
+    for layer,weight in zip(layers,weights):
+        span=drawing*weight/count; layer.start=cursor; layer.end=cursor+span; cursor=layer.end
         layer.reveal_time=layer.start+(np.clip(layer.idx,0,max(0,len(layer.route)-1))/max(1,len(layer.route)-1))*span
         layer.reveal_time[layer.idx<0]=1e9
     caption=str(data.get('caption_text') or data.get('narration') or '').strip()
@@ -330,7 +339,7 @@ def report(project,scenes,style):
         if max_seed>limit:failures.append(f'{scene.data.get("id")}: seed distance exceeds limit')
         if hold<.8*fps:failures.append(f'{scene.data.get("id")}: final hold shorter than 0.8s')
         rows.append({'scene':scene.data.get('id',f'scene-{scene.index+1}'),'durationSeconds':scene.duration,'style':style.key,
-                     'layers':[{'name':x.name,'routePoints':len(x.route),'startSeconds':round(x.start,3),'endSeconds':round(x.end,3),'uncoveredPixels':x.missing} for x in scene.layers],
+                     'layers':[{'name':x.name,'routePoints':len(x.route),'weight':round(x.weight,2),'startSeconds':round(x.start,3),'endSeconds':round(x.end,3),'uncoveredPixels':x.missing} for x in scene.layers],
                      'captionSafeArea':{'topRatio':round(1-safe,3),'unsafePixels':unsafe,'limitPixels':0},
                      'revealSync':{'mode':'nib-locked','maxSeedDistancePx':round(max_seed,2),'limitPx':round(limit,2)},
                      'maxTemporalLagFrames':0,'orderedCompletion':True,'handFreeHoldFrames':hold})

@@ -13,6 +13,7 @@ DeepSeek Harness 插件：右侧栏的**手绘跟随动画工作台**，三步�
 | 部分 | 位置 | 作用 |
 |---|---|---|
 | 右侧栏 tab + 开始页快捷卡片「手绘动画」 | `client.js` / `client-standalone.js` | 三步工作台：风格卡、音轨、字幕、提示词、镜头静帧、QA、出片 |
+| 调试台 | `console.js` | 浏览器里的工程调试页：拖拽框选区域、调顺序与权重、流式日志、QA 诊断表、时间轴 |
 | 风格定义 | `styles.js` | 媒介 / 配色 / 形状语言 / 构图 / 禁止项，界面与提示词共用 |
 | 字幕时间轴 | `subtitles.js` | SRT 解析与序列化、一句话切句与配时、字幕合并成镜头 |
 | 提示词 | `prompt.js` | 逐镜静帧提示词、绘制要求、Agent 任务 |
@@ -62,6 +63,17 @@ python python/naicha_render.py film demo/project.json
 ```sh
 NAICHA_TEST_DEPS=/path/to/node_modules node scripts/check-client.mjs
 ```
+
+## 调试台
+
+工作台右上角的 **⧉ 调试台** 会新开一页 `…/naicha/console?project=<工程 id>`，用来在画面上调镜头：
+
+- 左边切镜头，中间是静帧画布 —— **在画面上拖一下就框出一个绘制区域**，右侧改名称、顺序（`order`）、权重（`weight`）后「保存区域」。
+- 权重决定该区域分到多少绘制时间：`时长 ∝ 路径长度 × weight`，默认 1.0；调到 2 就是「这块慢慢画」。区域列表里直接显示每个区域分到的秒数（预检后）。
+- 右侧日志按 NDJSON 流式追加（`start` / `scene` / `done` / `elapsed` / `end`），可以随时「中止」。
+- 底部左边是 QA 诊断表（笔尖距离 / 安全区 / 定格 / 状态，点行跳镜头），右边是按镜头时长比例画的时间轴，每镜的条子按区域真实起止时间分段，一眼看出时间分配。
+
+本地预览同样可用：`npm run dev` 后打开 `http://127.0.0.1:4599/naicha/console?project=<id>`。
 
 ## 参考与许可
 

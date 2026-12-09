@@ -10,6 +10,7 @@
     ".": "./index.js",
     "./client": "./client.js",
     "./client-standalone": "./client-standalone.js",
+    "./console": "./console.js",
     "./styles": "./styles.js",
     "./subtitles": "./subtitles.js",
     "./prompt": "./prompt.js",
@@ -21,6 +22,7 @@
     "index.js",
     "client.js",
     "client-standalone.js",
+    "console.js",
     "styles.js",
     "subtitles.js",
     "prompt.js",
@@ -35,7 +37,7 @@
     "icon.svg"
   ],
   "scripts": {
-    "check": "node --check index.js && node --check client.js && node --check client-standalone.js && node --check styles.js && node --check subtitles.js && node --check prompt.js && node scripts/smoke-host.mjs && node scripts/check-client.mjs",
+    "check": "node --check index.js && node --check client.js && node --check client-standalone.js && node --check console.js && node --check styles.js && node --check subtitles.js && node --check prompt.js && node scripts/smoke-host.mjs && node scripts/check-client.mjs",
     "dev": "node scripts/dev-server.mjs"
   },
   "keywords": [

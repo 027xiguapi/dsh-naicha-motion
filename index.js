@@ -112,14 +112,56 @@ function runRenderer(projectFile, command, signal) {
     child.on('close', async (code) => {
       const events = stdout.split(/\r?\n/).filter(Boolean).flatMap((line) => { try { return [JSON.parse(line)]; } catch { return []; } });
       if (code !== 0) return reject(new Error(stderr.trim() || events.find((x) => x.event === 'error')?.message || `renderer exited ${code}`));
-      const dir = path.dirname(projectFile); let report = null; let preview = null;
-      for (const name of ['render-report.json', 'plan.json']) {
-        try { report = JSON.parse(await readFile(path.join(dir, 'out', name), 'utf8')); break; } catch { /* command did not write this report */ }
-      }
-      try { preview = JSON.parse(await readFile(path.join(dir, 'out', 'preview', 'index.json'), 'utf8')); } catch { /* preview not run */ }
+      const dir = path.dirname(projectFile); const report = await readReport(dir, command); const preview = await readPreview(dir);
       resolve({ ok: true, events, report, preview });
     });
   });
+}
+
+function runRendererStream(projectFile, command, onEvent, signal) {
+  if (!['plan', 'preview', 'film', 'thumb'].includes(command)) throw new Error('unknown render command');
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.env.NAICHA_PYTHON || 'python', [RENDERER, command, projectFile], {
+      cwd: path.dirname(projectFile), windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], signal,
+    });
+    let buffer = ''; let stderr = '';
+    const drain = (chunk) => {
+      buffer += chunk.toString('utf8');
+      let index;
+      while ((index = buffer.indexOf('\n')) >= 0) {
+        const line = buffer.slice(0, index).trim();
+        buffer = buffer.slice(index + 1);
+        if (!line) continue;
+        try { onEvent(JSON.parse(line)); } catch { onEvent({ event: 'log', message: line }); }
+      }
+    };
+    child.stdout.on('data', drain);
+    child.stderr.on('data', (chunk) => { if (stderr.length < 64 * 1024) stderr += chunk.toString('utf8'); });
+    child.on('error', reject);
+    child.on('close', (code) => {
+      const tail = buffer.trim();
+      if (tail) { try { onEvent(JSON.parse(tail)); } catch { /* partial line */ } }
+      resolve({ code, stderr: stderr.trim() });
+    });
+  });
+}
+
+/** Each command writes its own report; read the one it just produced, not whatever ran before. */
+async function readReport(dir, command) {
+  const primary = command === 'plan' ? 'plan.json' : 'render-report.json';
+  const secondary = command === 'plan' ? 'render-report.json' : 'plan.json';
+  for (const name of [primary, secondary]) {
+    try { return JSON.parse(await readFile(path.join(dir, 'out', name), 'utf8')); } catch { /* this command did not write it */ }
+  }
+  return null;
+}
+
+async function readPreview(dir) {
+  try { return JSON.parse(await readFile(path.join(dir, 'out', 'preview', 'index.json'), 'utf8')); } catch { return null; }
+}
+
+async function readRenderOutputs(dir, command) {
+  return { report: await readReport(dir, command), preview: await readPreview(dir) };
 }
 
 function createStore(root) {
@@ -273,7 +315,13 @@ function createStore(root) {
 }
 
 async function serveFile(req, res, root, relative) {
-  const file = fence(root, relative); const info = await stat(file);
+  let file; let info;
+  try {
+    file = fence(root, relative);
+    info = await stat(file);
+  } catch {
+    return json(res, 404, { error: 'not found' });
+  }
   if (!info.isFile() || info.size > MAX_FILE) return json(res, 404, { error: 'not found' });
   const ext = path.extname(file).toLowerCase();
   const mime = new Map([
@@ -332,7 +380,12 @@ function registerServer(ctx, store) {
         res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
         return res.end(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>手绘动画</title></head><body style="margin:0"><div id="root"></div><script src="${ROUTE}/client-standalone.js"></script></body></html>`);
       }
-      if (url.pathname === `${ROUTE}/client-standalone.js` || url.pathname === `${ROUTE}/client.js`) return serveFile(req, res, HERE, 'client-standalone.js');
+      if (url.pathname === `${ROUTE}/client-standalone.js` || url.pathname === `${ROUTE}/client.js`) return await serveFile(req, res, HERE, 'client-standalone.js');
+      if (url.pathname === `${ROUTE}/console` || url.pathname === `${ROUTE}/console/`) {
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
+        return res.end(`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>手绘动画 · 调试台</title></head><body style="margin:0"><div id="root"></div><script src="${ROUTE}/console.js"></script></body></html>`);
+      }
+      if (url.pathname === `${ROUTE}/console.js`) return await serveFile(req, res, HERE, 'console.js');
       if (!url.pathname.startsWith(`${ROUTE}/api/`)) return json(res, 404, { error: 'not found' });
       const apiPath = url.pathname.slice(`${ROUTE}/api`.length);
       if (req.method === 'OPTIONS') { res.writeHead(204, { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'GET,POST,PUT,DELETE,OPTIONS' }); return res.end(); }
@@ -367,10 +420,41 @@ function registerServer(ctx, store) {
         return json(res, 200, await store.applySubtitles(id, { cues: body.cues, mode: body.mode, maxSeconds: Number(body.maxSeconds) || 6, maxChars: Number(body.maxChars) || 42 }));
       }
       if (req.method === 'POST' && action === 'prompt') return json(res, 200, await store.prompt(id));
+      if (req.method === 'POST' && action === 'render/stream') {
+        const body = await readJsonBody(req, 16384);
+        const command = String(body.command || '');
+        if (!['plan', 'preview', 'film'].includes(command)) throw new Error('unknown render command');
+        const { dir } = await store.get(id);
+        const projectFile = path.join(dir, 'project.json');
+        res.writeHead(200, {
+          'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store',
+          'x-accel-buffering': 'no', 'x-content-type-options': 'nosniff',
+        });
+        const controller = new AbortController();
+        let aborted = false;
+        res.on('close', () => { if (!res.writableEnded) { aborted = true; controller.abort(); } });
+        const started = Date.now();
+        const send = (payload) => { if (!res.writableEnded) res.write(`${JSON.stringify(payload)}\n`); };
+        send({ event: 'start', command, at: new Date().toISOString() });
+        try {
+          const result = await runRendererStream(projectFile, command, send, controller.signal);
+          if (result.code !== 0) send({ event: 'error', message: result.stderr || `renderer exited ${result.code}` });
+          const { report, preview } = await readRenderOutputs(dir, command);
+          send({ event: 'end', code: result.code, aborted, report, preview, seconds: round3((Date.now() - started) / 1000) });
+        } catch (error) {
+          send({ event: 'error', message: aborted ? 'aborted' : (error?.message || String(error)) });
+          send({ event: 'end', code: -1, aborted, seconds: round3((Date.now() - started) / 1000) });
+        }
+        return res.end();
+      }
       if (req.method === 'POST' && action === 'render') { const body = await readJsonBody(req, 16384); return json(res, 200, await store.render(id, body.command, req.signal)); }
-      if ((req.method === 'GET' || req.method === 'HEAD') && action.startsWith('file/')) { const { dir } = await store.get(id); return serveFile(req, res, dir, decodeURIComponent(action.slice(5))); }
+      if ((req.method === 'GET' || req.method === 'HEAD') && action.startsWith('file/')) { const { dir } = await store.get(id); return await serveFile(req, res, dir, decodeURIComponent(action.slice(5))); }
       return json(res, 404, { error: 'not found' });
-    } catch (error) { ctx.logger?.warn?.(`naicha API: ${String(error)}`); return json(res, 400, { error: error?.message || String(error) }); }
+    } catch (error) {
+      ctx.logger?.warn?.(`naicha API: ${String(error)}`);
+      if (res.headersSent) { try { res.end(); } catch { /* already closed */ } return undefined; }
+      return json(res, 400, { error: error?.message || String(error) });
+    }
   } });
 }
 

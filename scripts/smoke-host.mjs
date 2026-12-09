@@ -158,7 +158,60 @@ const filmExists = existsSync(path.join(projDir, 'out', 'naicha-film.mp4'));
 check('POST render film', r.status === 200 && filmResult.ok === true && filmExists, r.body.toString());
 check('film muxed user audio', filmResult.report?.audio?.muxed === true, JSON.stringify(filmResult.report?.audio));
 
-// 11. traversal rejected
+// 10b. region weight redistributes drawing time (time ∝ routePoints × weight)
+{
+  const project = JSON.parse((await invoke({ path: `/naicha/api/projects/${created.id}` })).body.toString('utf8')).project;
+  project.scenes[0].regions = [
+    { name: '左半', order: 0, weight: 1, rect: [0.05, 0.1, 0.45, 0.7] },
+    { name: '右半', order: 1, weight: 4, rect: [0.55, 0.1, 0.95, 0.7] },
+  ];
+  r = await invoke({ path: `/naicha/api/projects/${created.id}`, method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(project) });
+  check('PUT project (regions)', r.status === 200, r.body.toString().slice(0, 120));
+  r = await invoke({ path: `/naicha/api/projects/${created.id}/render`, method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ command: 'plan' }) });
+  const layers = asJson(r)?.report?.scenes?.[0]?.layers || [];
+  const [a, b] = layers;
+  const rateA = a ? (a.endSeconds - a.startSeconds) / Math.max(1, a.routePoints * a.weight) : 0;
+  const rateB = b ? (b.endSeconds - b.startSeconds) / Math.max(1, b.routePoints * b.weight) : 0;
+  const contiguous = layers.length === 2 && layers[0].startSeconds === 0 && Math.abs(layers[1].startSeconds - layers[0].endSeconds) < 1e-6;
+  const inScene = layers.length === 2 && layers.at(-1).endSeconds > 0 && layers.at(-1).endSeconds < asJson(r).report.scenes[0].durationSeconds;
+  check('regions become ordered layers', layers.length === 2 && a.name === '左半', JSON.stringify(layers.map((l) => l.name)));
+  check('weight 4 draws slower per point', rateA > 0 && Math.abs(rateA - rateB) / rateA < 0.05, `${rateA.toFixed(5)} vs ${rateB.toFixed(5)}`);
+  check('layer spans are contiguous inside the scene', contiguous && inScene, JSON.stringify(layers.map((l) => [l.startSeconds, l.endSeconds])));
+}
+
+// 11. debug console page + its script
+r = await invoke({ path: '/naicha/console?project=' + created.id });
+check('GET /console (page)', r.status === 200 && /console\.js/.test(r.body.toString()) && /调试台/.test(r.body.toString()), `status ${r.status}`);
+r = await invoke({ path: '/naicha/console.js' });
+check('GET /console.js', r.status === 200 && /javascript/.test(String(r.headers['content-type'])) && r.body.length > 5000, `status ${r.status} bytes ${r.body.length}`);
+
+// 12. streaming render: NDJSON events, end carries the report
+const stream = await invoke({
+  path: `/naicha/api/projects/${created.id}/render/stream`, method: 'POST', headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ command: 'plan' }),
+});
+const events = stream.body.toString('utf8').split('\n').filter(Boolean).map((line) => { try { return JSON.parse(line); } catch { return null; } });
+const kinds = events.map((e) => e?.event);
+check('POST render/stream is ndjson', /x-ndjson/.test(String(stream.headers['content-type'])), String(stream.headers['content-type']));
+check('stream starts with start event', kinds[0] === 'start' && events[0].command === 'plan', JSON.stringify(kinds));
+check('stream ends with end event', kinds.at(-1) === 'end' && events.at(-1).code === 0, JSON.stringify(kinds));
+check('stream end carries report', events.at(-1)?.report?.ok === true && typeof events.at(-1)?.seconds === 'number', JSON.stringify(events.at(-1)?.report?.scenes?.length));
+check('stream rejects unknown command', (await invoke({
+  path: `/naicha/api/projects/${created.id}/render/stream`, method: 'POST', headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ command: 'nope' }),
+})).status === 400);
+
+// 13. missing files must 404 without taking the host down
+r = await invoke({ path: `/naicha/api/projects/${created.id}/file/out/missing-report.json` });
+check('missing file 404s', r.status === 404, `status ${r.status}`);
+r = await invoke({ path: `/naicha/api/projects/${created.id}/file/..%2F..%2Fproject.json` });
+check('file traversal rejected', r.status === 404 || r.status === 400, `status ${r.status}`);
+r = await invoke({ path: `/naicha/api/projects/${created.id}/file/${audioResult.audio.file}`, headers: { range: 'bytes=0-99' } });
+check('audio range request', r.status === 206 && r.body.length === 100 && /bytes 0-99\//.test(String(r.headers['content-range'])), `status ${r.status}`);
+r = await invoke({ path: '/naicha/api/projects' });
+check('host still alive after 404s', r.status === 200 && Array.isArray(asJson(r).projects), `status ${r.status}`);
+
+// 14. traversal rejected
 r = await invoke({ path: '/naicha/api/projects/..%2F..%2Fetc' });
 check('path traversal rejected', r.status === 400 || r.status === 404, `status ${r.status}`);
 
