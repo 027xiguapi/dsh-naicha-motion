@@ -52,13 +52,16 @@ DeepSeek Harness 插件：右侧栏的**手绘跟随动画工作台**，三步�
 ## 自测与本地预览
 
 ```sh
-npm run check                                    # 语法 + 宿主离线自测（真起 HTTP、真跑渲染器、真合音轨）
+npm run check                                    # 语法 + 宿主离线自测（真起 HTTP、真跑渲染器、真合音轨）+ 客户端/模块自测
 npm run dev                                      # http://127.0.0.1:4599/naicha/ 不开 DSH 也能看界面
+node scripts/demo-pipeline.mjs                   # 真实流水线跑一遍：音频 → SRT → 分镜 → 提示词 → 成片
 python python/naicha_render.py plan demo/project.json
 python python/naicha_render.py film demo/project.json
 ```
 
-`npm run check` 里最后一步是客户端渲染测试，没有 React 时会自动跳过；想真跑一遍：
+`demo-pipeline.mjs` 走真实 API：建工程 → 上传旁白音频 → 一句话生成 SRT（对齐音频时长）→ 切分镜 → 导入静帧 → 生成提示词/Agent 任务 → plan/preview/film，产出带音轨的 `demo/out/pipeline/naicha-film.mp4`。
+
+`npm run check` 里的客户端自测只做注册与模块校验，不依赖 React；想连界面一起驱动：
 
 ```sh
 NAICHA_TEST_DEPS=/path/to/node_modules node scripts/check-client.mjs
