@@ -29,7 +29,7 @@ user-invocable: true
 
 ## 渲染与失败
 
-`naicha_render` 一定先 `plan`，通过后再 `film`。报 numpy 缺失是宿主 Python 环境问题：提示用户配置 Python + NumPy + Pillow 或用侧栏渲染，**不要**放宽阈值或伪造通过。
+`naicha_render` 一定先 `plan`，通过后再 `film`。渲染默认走 Remotion（需宿主已装 npm 依赖 + Chrome）；仅 `NAICHA_RENDERER=python` 回退时才依赖宿主 Python + NumPy + Pillow。报错时提示用户检查对应渲染器环境，**不要**放宽阈值或伪造通过。
 
 ## 交付
 

@@ -94,8 +94,15 @@ assert.ok(portrait.agentTask.includes('重新设计人物、道具与构图'), '
 assert.equal(portrait.config.aspect, '9:16');
 step('prompt: portrait spec + protagonist + voice + reference image');
 
-// ---- 4. client bundle registrations ----------------------------------------
+// ---- 4. client bundle: generated file must match its sources ---------------
+const { buildClientSource } = await import('./build-client.mjs');
 const source = readFileSync(path.join(ROOT, 'client.js'), 'utf8');
+assert.equal(
+  source,
+  buildClientSource(),
+  'client.js is generated from src/client/*.js — run `npm run build:client`',
+);
+step('client: generated bundle is in sync with src/client sources');
 const sandboxWindow = { __ModuleLoader__: { load(entry) { sandboxWindow.entry = entry; } } };
 const sandbox = {
   window: sandboxWindow,
@@ -145,6 +152,31 @@ for (const marker of ['编辑式线稿', '复古海报插画', '3D 黏土风', '
 }
 assert.ok(!source.includes('step3:'), 'the old third step must be gone');
 assert.ok(!source.includes('nms-status'), 'the bottom status bar must be gone');
+assert.ok(!source.includes('value.project?.scenes?.length ? 2 : 1'), 'opening a project must default to the style step');
+assert.ok(source.includes('setStep(1); // always open on the style step'), 'default step must be 1');
+assert.ok(!source.includes('var(--dsw-alias-background,#fff)'), 'inputs must not hard-code the host white background');
+assert.ok(source.includes('color-mix(in srgb,currentColor'), 'inputs must adapt to the host theme');
+assert.equal((source.match(/function Panel\(/g) || []).length, 1, 'only the injected workbench may be named Panel');
+assert.equal((source.match(/function Section\(/g) || []).length, 1, 'the in-file panel kit must be named Section');
+assert.ok(!/\.\.\.children\)/.test(source), 'props.children must be normalized before spreading: a single child is not iterable');
+// The wizard is composed from pure view components; Panel keeps state + actions.
+for (const view of ['Header', 'StyleGallery', 'StyleStep', 'ConfigSection', 'AudioSection',
+  'CueList', 'SubtitleSection', 'ApplySection', 'GenerateCta', 'StillStrip',
+  'SceneControls', 'QaPanel', 'RenderFooter']) {
+  assert.ok(new RegExp(`function ${view}\\(props\\)`).test(source), `${view} view component must exist`);
+}
+const renderBlock = source.split('/* ---------- render: compose pure view components ---------- */')[1] || '';
+for (const [variable, view] of [
+  ['configPanel', 'ConfigSection'], ['audioPanel', 'AudioSection'],
+  ['subtitlePanel', 'SubtitleSection'], ['applyPanel', 'ApplySection'], ['step1', 'StyleStep'],
+]) {
+  const line = renderBlock.split('\n').find((row) => row.includes(`const ${variable} =`));
+  assert.ok(line && line.includes(`h(${view},`), `${variable} must compose ${view}`);
+}
+for (const section of ['ConfigSection', 'AudioSection', 'SubtitleSection', 'ApplySection']) {
+  const body = source.split(`function ${section}(props)`)[1].split('\n    function ')[0];
+  assert.ok(/h\(Section,/.test(body), `${section} must use the Section kit, not the workbench Panel`);
+}
 step('client: tab type + guide card + two-step wizard with images/config/generate');
 
 console.log('\nall client checks passed');

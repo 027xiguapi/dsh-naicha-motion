@@ -23,6 +23,15 @@ import { EXAMPLES } from './examples.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const RENDERER = path.join(HERE, 'python', 'naicha_render.py');
+const REMOTION_RENDERER = path.join(HERE, 'scripts', 'remotion-render.mjs');
+// Remotion is the default renderer; NAICHA_RENDERER=python keeps the legacy
+// numpy engine available. Both emit the same JSONL events and output files.
+function rendererCommand(command, projectFile) {
+  if ((process.env.NAICHA_RENDERER || '').toLowerCase() === 'python') {
+    return [process.env.NAICHA_PYTHON || 'python', [RENDERER, command, projectFile]];
+  }
+  return [process.execPath, [REMOTION_RENDERER, command, projectFile]];
+}
 const ROUTE = '/naicha';
 const MAX_BODY = 2 * 1024 * 1024;
 const MAX_IMAGE = 40 * 1024 * 1024;
@@ -104,7 +113,8 @@ function probeDuration(file) {
 function runRenderer(projectFile, command, signal) {
   if (!['plan', 'preview', 'film', 'thumb'].includes(command)) throw new Error('unknown render command');
   return new Promise((resolve, reject) => {
-    const child = spawn(process.env.NAICHA_PYTHON || 'python', [RENDERER, command, projectFile], {
+    const [bin, args] = rendererCommand(command, projectFile);
+    const child = spawn(bin, args, {
       cwd: path.dirname(projectFile), windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], signal,
     });
     let stdout = ''; let stderr = '';
@@ -123,7 +133,8 @@ function runRenderer(projectFile, command, signal) {
 function runRendererStream(projectFile, command, onEvent, signal) {
   if (!['plan', 'preview', 'film', 'thumb'].includes(command)) throw new Error('unknown render command');
   return new Promise((resolve, reject) => {
-    const child = spawn(process.env.NAICHA_PYTHON || 'python', [RENDERER, command, projectFile], {
+    const [bin, args] = rendererCommand(command, projectFile);
+    const child = spawn(bin, args, {
       cwd: path.dirname(projectFile), windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], signal,
     });
     let buffer = ''; let stderr = '';

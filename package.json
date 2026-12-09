@@ -3,7 +3,7 @@
   "version": "0.3.0",
   "private": true,
   "type": "module",
-  "description": "右侧栏三步式手绘跟随动画工作台：选风格 → 上传音轨/生成 SRT 并切分镜 → 生成静帧提示词与 Agent 任务，交给 hand-drawn-follow-animation skill 完成绘画；确定性 Python 渲染器负责路径、像素显色、手部运动、字幕与 QA。",
+  "description": "右侧栏两步式手绘跟随动画工作台：选风格 → 上传音轨/生成 SRT 并切分镜 → 生成静帧提示词与 Agent 任务；Remotion 渲染器负责扫描式显色、手部前沿、字幕安全区与 H.264 出片（Python numpy 引擎可通过 NAICHA_RENDERER=python 回退）。",
   "license": "MIT",
   "main": "index.js",
   "exports": {
@@ -22,6 +22,7 @@
   "files": [
     "index.js",
     "client.js",
+    "src/client/*.js",
     "client-standalone.js",
     "console.js",
     "styles.js",
@@ -32,6 +33,9 @@
     "python/*.py",
     "scripts/dev-server.mjs",
     "scripts/naicha-cli.mjs",
+    "scripts/remotion-render.mjs",
+    "remotion/*.js",
+    "remotion/*.jsx",
     "skills",
     "assets",
     "demo/project.json",
@@ -41,7 +45,9 @@
     "icon.svg"
   ],
   "scripts": {
-    "check": "node --check index.js && node --check client.js && node --check client-standalone.js && node --check console.js && node --check styles.js && node --check subtitles.js && node --check prompt.js && node --check examples.js && node --check scripts/naicha-cli.mjs && node scripts/smoke-host.mjs && node scripts/check-client.mjs",
+    "check": "node --check index.js && node --check client.js && node --check client-standalone.js && node --check console.js && node --check styles.js && node --check subtitles.js && node --check prompt.js && node --check examples.js && node --check scripts/naicha-cli.mjs && node --check scripts/remotion-render.mjs && node --check scripts/build-client.mjs && node scripts/smoke-host.mjs && node scripts/check-client.mjs",
+    "build:client": "node scripts/build-client.mjs",
+    "watch:client": "node scripts/build-client.mjs --watch",
     "dev": "node scripts/dev-server.mjs",
     "audit": "node scripts/audit.mjs"
   },
@@ -80,5 +86,12 @@
         "@deepseek-ai/dsh-client-ui-sidebar-right"
       ]
     }
+  },
+  "dependencies": {
+    "@remotion/bundler": "^4.0.549",
+    "@remotion/renderer": "^4.0.549",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "^4.0.549"
   }
 }

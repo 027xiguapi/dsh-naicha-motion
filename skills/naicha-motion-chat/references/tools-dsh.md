@@ -36,7 +36,7 @@ DSH 侧没有独立 create 工具时，用 `naicha_update_project` 写入下面�
 
 ## 渲染环境与失败处理
 
-`naicha_render` 报 `No module named 'numpy'` 时，是宿主 Python 缺依赖：提示用户在宿主环境配置 Python + NumPy + Pillow，或用侧栏的渲染（走同一渲染器）。**不要**放宽 QA 阈值或伪造通过。
+`naicha_render` 默认走 Remotion。报 Remotion/Chrome 相关错误时，提示用户确认宿主已 `npm install` 且有 Chrome（可设 `NAICHA_CHROME`）；仅 `NAICHA_RENDERER=python` 回退时报 `No module named 'numpy'` 才是 Python 缺依赖，提示配置 Python + NumPy + Pillow。**不要**放宽 QA 阈值或伪造通过。
 
 ## 硬约束
 

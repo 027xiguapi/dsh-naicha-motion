@@ -6,6 +6,7 @@ demo/out/
 
 # local tooling / OS noise
 node_modules/
+.workbuddy/
 .workbuddy-ai/
 __pycache__/
 *.pyc

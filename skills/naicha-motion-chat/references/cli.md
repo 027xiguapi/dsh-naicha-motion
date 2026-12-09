@@ -14,13 +14,17 @@ node D:/work/dsh-naicha-motion/scripts/naicha-cli.mjs <command> [--key value | -
 
 ## 环境与前置
 
-渲染需要 Python 3 + NumPy + Pillow，出片需要 FFmpeg/ffprobe。用环境变量指定：
+默认用 **Remotion 渲染器**（React 逐帧合成 + 自带 H.264 编码），需要：
 
-- `NAICHA_PYTHON`：带 numpy/pillow 的 Python 解释器绝对路径。
+- Node 20+，且插件目录已 `npm install`（`remotion` / `@remotion/bundler` / `@remotion/renderer` + React）。
+- Chrome/Chromium：自动探测常见路径，或用 `NAICHA_CHROME` 指定 `chrome.exe` 绝对路径。
+- `FFMPEG` / `FFPROBE`：仅音频时长探测用，可选；出片不需系统 ffmpeg。
+
+旧 numpy 引擎仍可作回退：`NAICHA_RENDERER=python`，此时才需要 Python 3 + NumPy + Pillow（`NAICHA_PYTHON` 指向带依赖的解释器）。
+
 - `NAICHA_ROOT`：工程根目录，默认 `D:/work/dsh-naicha-motion/projects`。
-- `FFMPEG` / `FFPROBE`：可选。
 
-在跑 `plan`/`film` 前，若报 `ModuleNotFoundError: No module named 'numpy'`，说明默认 `python` 没有依赖：先在本机找一个有 numpy/pillow 的解释器（例如 `C:/Users/Administrator/lemo-animi-env/venv/Scripts/python.exe`，先实测 `python -c "import numpy,PIL"`），用 `export NAICHA_PYTHON=...` 指向它再重试。**不要**为了让检查通过去改渲染器或阈值。
+首次跑 `plan`/`film` 若 Remotion 相关依赖缺失，先 `cd D:/work/dsh-naicha-motion && npm install`。若宿主切到 python 回退后报 `ModuleNotFoundError: No module named 'numpy'`，找一个有 numpy/pillow 的解释器用 `export NAICHA_PYTHON=...` 指向再重试。**不要**为了让检查通过去改渲染器或阈值。
 
 ## 逐步命令与返回要点
 

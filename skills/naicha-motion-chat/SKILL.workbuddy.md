@@ -31,7 +31,7 @@ examples_zh:
 ## 环境自检（第一次跑时）
 
 1. 确认 `D:/work/dsh-naicha-motion/scripts/naicha-cli.mjs` 存在，先跑 `help`。
-2. 在跑 `plan`/`film` 前，若报 numpy 缺失：找一个有 numpy/pillow 的 Python（实测 `python -c "import numpy,PIL"`），`export NAICHA_PYTHON=<绝对路径>`。参考 cli.md 的「环境与前置」。**不要**改渲染器或阈值去迁就。
+2. 渲染默认走 Remotion（已 `npm install` + 本机 Chrome）；若依赖/Chrome 缺失，先装依赖或设 `NAICHA_CHROME`。仅当用户显式 `NAICHA_RENDERER=python` 回退时，才需 numpy 并用 `NAICHA_PYTHON` 指向带依赖的解释器。详见 cli.md「环境与前置」。**不要**改渲染器或阈值去迁就。
 3. 临时文件放工程内 `.chat-tmp/`，不要依赖 Git Bash 的 `/tmp`（Node 会解析成 `D:\tmp`）。
 
 ## 入口分流

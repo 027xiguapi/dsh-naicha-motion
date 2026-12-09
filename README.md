@@ -7,20 +7,21 @@ DeepSeek Harness 插件：右侧栏的**手绘跟随动画工作台**，两步�
 
 不再有独立的提示词页：提示词在后台生成，界面只保留配置与生成。
 
-分工不变：**ImageGen 只负责每镜一张原创静帧**，插件自带的 **Python 渲染器**负责路径规划、笔尖锁定的像素显色、手部运动、字幕带、音轨合入与质量验证（QA）。同一套确定性运动系统适配三种风格——风格只换颜料层，路径、时间与手不变。
+分工不变：**ImageGen 只负责每镜一张原创静帧**，插件自带的 **Remotion 渲染器**负责扫描式显色、手部前沿、字幕安全区、音轨合入与质量验证（QA）。同一套确定性运动系统适配三种风格——风格只换颜料层，路径、时间与手不变。工作台默认打开就停在「选风格」，界面用组件化方式重构，输入框与面板跟随宿主深浅主题（不再有刺眼的白底）。
 
 ## 组成
 
 | 部分 | 位置 | 作用 |
 |---|---|---|
-| 右侧栏 tab + 开始页快捷卡片「手绘动画」 | `client.js` / `client-standalone.js` | 两步工作台：风格卡、画幅/主角/参考配置、配音字幕、一键生成 |
+| 右侧栏 tab + 开始页快捷卡片「手绘动画」 | `src/client/*.js` → 构建生成 `client.js`（独立页 `client-standalone.js`） | 两步工作台：风格卡、画幅/主角/参考配置、配音字幕、一键生成；组件化 UI + 深色自适应 |
 | 调试台 | `console.js` | 浏览器里的工程调试页：拖拽框选区域、调顺序与权重、流式日志、QA 诊断表、时间轴 |
 | 风格定义 | `styles.js` | 媒介 / 配色 / 形状语言 / 构图 / 禁止项 + 预览图，界面与提示词共用 |
 | 字幕时间轴 | `subtitles.js` | SRT 解析与序列化、短句/整句切分与配时、字幕合并成镜头 |
 | 口播示例 | `examples.js` | 「狼来了」寓言，一键填入并生成 SRT |
 | 提示词 | `prompt.js` | 逐镜静帧提示词、绘制要求、带画幅/主角/配音/参考图的 Agent 任务 |
 | Agent 工具 | `index.js` | 工程读写、字幕生成、切分镜、提示词、静帧导入、渲染，共 8 个 |
-| Python 渲染器 | `python/naicha_render.py` | `plan` / `preview` / `film` / `thumb`，支持 16:9 与 9:16，成片合入上传音轨 |
+| Remotion 渲染器（默认） | `remotion/` + `scripts/remotion-render.mjs` | React 组件逐帧合成，`plan` / `preview` / `film` / `thumb`，支持 16:9 与 9:16，成片合入上传音轨 |
+| Python 渲染器（回退） | `python/naicha_render.py` | numpy 逐像素引擎，`NAICHA_RENDERER=python` 启用；接口与产物同 Remotion 版 |
 | 聊天工作流 | `skills/naicha-motion-chat/` + `scripts/naicha-cli.mjs` | WorkBuddy / DSH 两个聊天框里一步步做完动画的 Skill 与驱动 CLI |
 | 演示工程 | `demo/` | 三镜奶茶示例，含脚本生成的占位静帧 |
 
@@ -58,8 +59,12 @@ DeepSeek Harness 插件：右侧栏的**手绘跟随动画工作台**，两步�
 
 ## 环境
 
-- Python 3 + NumPy + Pillow（路径由环境变量 `NAICHA_PYTHON` 指定，缺省用 PATH 上的 `python`）。
-- 出片与音频时长需要 FFmpeg / ffprobe（环境变量 `FFMPEG` / `FFPROBE`，缺省用 PATH）。
+- **Node 20+**（Remotion 渲染需要）。在插件目录运行 `npm install` 安装 `remotion` / `@remotion/bundler` / `@remotion/renderer` + React。
+- **Chrome / Chromium**（Remotion 截帧用；自动探测常见安装路径，或用 `NAICHA_CHROME` 指定 `chrome.exe` 路径）。
+- FFmpeg / ffprobe 仍需用于音频时长探测（环境变量 `FFMPEG` / `FFPROBE`，缺省用 PATH）。Remotion 自带 H.264 编码，出片不再依赖系统 ffmpeg。
+- 可选：Python 3 + NumPy + Pillow 仅在回退时用到（`NAICHA_RENDERER=python`，解释器由 `NAICHA_PYTHON` 指定）。
+
+默认渲染器是 Remotion。想切回旧的逐像素引擎：`NAICHA_RENDERER=python node scripts/naicha-cli.mjs film --id <id>`。两种引擎读写同一份工程与 `out/` 产物。
 
 ## 自测与本地预览
 
@@ -70,6 +75,17 @@ node scripts/demo-pipeline.mjs                   # 真实流水线跑一遍：�
 python python/naicha_render.py plan demo/project.json
 python python/naicha_render.py film demo/project.json
 ```
+
+### 改侧边栏界面
+
+DSH 宿主只加载单个 `client.js`，所以它是**构建产物、不要直接编辑**。源码按职责拆在 `src/client/`（head / copy / styles / css / utils / kit / views / panel / register），改完重建：
+
+```sh
+npm run build:client      # 把 src/client/*.js 拼成 client.js（一次性）
+npm run watch:client      # 监听源码，改动自动重建（开发时用这个）
+```
+
+`npm run check` 会校验 `client.js` 与源码一致；改了源码忘构建会直接报错。
 
 `demo-pipeline.mjs` 走真实 API：建工程 → 上传旁白音频 → 一句话生成 SRT（对齐音频时长）→ 切分镜 → 导入静帧 → 生成提示词/Agent 任务 → plan/preview/film，产出带音轨的 `demo/out/pipeline/naicha-film.mp4`。
 
