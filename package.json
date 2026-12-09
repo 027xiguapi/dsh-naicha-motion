@@ -14,6 +14,7 @@
     "./styles": "./styles.js",
     "./subtitles": "./subtitles.js",
     "./prompt": "./prompt.js",
+    "./examples": "./examples.js",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg",
     "./package.json": "./package.json"
@@ -26,6 +27,7 @@
     "styles.js",
     "subtitles.js",
     "prompt.js",
+    "examples.js",
     "cordis.patch.yml",
     "python/*.py",
     "scripts/dev-server.mjs",
@@ -37,7 +39,7 @@
     "icon.svg"
   ],
   "scripts": {
-    "check": "node --check index.js && node --check client.js && node --check client-standalone.js && node --check console.js && node --check styles.js && node --check subtitles.js && node --check prompt.js && node scripts/smoke-host.mjs && node scripts/check-client.mjs",
+    "check": "node --check index.js && node --check client.js && node --check client-standalone.js && node --check console.js && node --check styles.js && node --check subtitles.js && node --check prompt.js && node --check examples.js && node scripts/smoke-host.mjs && node scripts/check-client.mjs",
     "dev": "node scripts/dev-server.mjs",
     "audit": "node scripts/audit.mjs"
   },

@@ -7,9 +7,10 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
-import { STYLES, STYLE_IDS, GLOBAL_RULES } from '../styles.js';
+import { STYLES, STYLE_IDS, GLOBAL_RULES, globalRules } from '../styles.js';
 import { cuesFromText, groupCues, parseSrt, toSrt } from '../subtitles.js';
 import { buildPromptBundle } from '../prompt.js';
+import { EXAMPLES } from '../examples.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 let failed = 0;
@@ -21,9 +22,11 @@ assert.deepEqual(STYLES.map((s) => s.label.zh), ['编辑式线稿', '复古海�
 for (const style of STYLES) {
   assert.ok(style.swatches.length >= 3, style.id + ' needs swatches');
   assert.ok(style.medium && style.palette && style.shape, style.id + ' needs prompt fragments');
+  assert.ok(/^\/naicha\/assets\/style-[\w-]+\.svg$/.test(style.thumb || ''), style.id + ' needs a preview image');
 }
 assert.ok(GLOBAL_RULES.some((rule) => rule.includes('24%')), 'caption-safe band rule must exist');
-step('styles: 编辑式线稿 / 复古海报插画 / 3D 黏土风 + shared rules');
+assert.ok(globalRules({ width: 1080, height: 1920 }).some((rule) => rule.includes('9:16')), 'portrait rules must follow spec');
+step('styles: 3 cards + preview images + spec-aware rules');
 
 // ---- 2. SRT: parse, round-trip, sentence → cues -----------------------------
 const srt = [
@@ -49,6 +52,14 @@ const grouped = groupCues(cues, { maxSeconds: 4 });
 assert.ok(grouped.length >= 1 && grouped.every((scene) => scene.duration > 0), 'grouping must yield drawable scenes');
 step(`srt: one sentence → ${cues.length} cues → ${grouped.length} scenes`);
 
+const wolf = EXAMPLES.find((item) => item.id === 'wolf');
+assert.ok(wolf && wolf.text.length > 120 && wolf.text.includes('狼来了'), 'wolf fable sample must exist');
+const wolfCues = cuesFromText(wolf.text, { maxChars: wolf.maxChars, mode: wolf.mode });
+assert.ok(wolfCues.length >= 6 && wolfCues.length <= 20, `a full narration should be sentence-sized cues, got ${wolfCues.length}`);
+assert.ok(wolfCues.every((cue) => cue.end > cue.start), 'narration cues must advance');
+assert.ok(toSrt(wolfCues).includes('-->'), 'narration must produce a downloadable SRT');
+step(`srt: wolf fable → ${wolfCues.length} cues → SRT`);
+
 // ---- 3. prompt bundle ------------------------------------------------------
 const scenes = grouped.map((scene, index) => ({
   id: `scene-${index + 1}`,
@@ -68,6 +79,20 @@ for (const item of bundle.scenes) {
 }
 assert.ok(/hand-drawn-follow-animation/.test(bundle.agentTask), 'agent task must hand off to the skill');
 step(`prompt: ${bundle.scenes.length} still prompts + agent task`);
+
+const portrait = buildPromptBundle({
+  title: '狼来了', style: 'line-art', spec: { width: 1080, height: 1920, fps: 24 }, caption_safe_ratio: 0.24,
+  character_ref: 'assets/ref-boy.png', voice: { gender: 'male' },
+  audio: { file: 'audio/voice.wav', duration: 42 },
+  scenes: [{ id: 's1', title: '山坡', narration: '狼来了', duration: 4 }],
+}, 'D:/tmp/wolf');
+assert.ok(portrait.scenes[0].imagePrompt.includes('9:16'), 'portrait still prompt must say 9:16');
+assert.ok(portrait.agentTask.includes('主角是男生'), 'agent task must name the protagonist');
+assert.ok(portrait.agentTask.includes('男声'), 'agent task must match voice to protagonist');
+assert.ok(portrait.agentTask.includes('assets/ref-boy.png'), 'agent task must carry the reference image');
+assert.ok(portrait.agentTask.includes('重新设计人物、道具与构图'), 'agent task must restyle rather than copy the reference');
+assert.equal(portrait.config.aspect, '9:16');
+step('prompt: portrait spec + protagonist + voice + reference image');
 
 // ---- 4. client bundle registrations ----------------------------------------
 const source = readFileSync(path.join(ROOT, 'client.js'), 'utf8');
@@ -106,12 +131,13 @@ assert.equal(typeof tabType.title, 'function');
 assert.equal(tabType.guide.length, 1, 'one quick card in the sidebar start page');
 assert.ok(panel, 'the sidebar body must be registered');
 
-// The wizard the user asked for: three style buttons, an audio/SRT step and a
-// prompt hand-off to the skill.
-for (const marker of ['编辑式线稿', '复古海报插画', '3D 黏土风', '上传 SRT', '一句话生成', '发送给 Agent']) {
+// The wizard: three style buttons with images, then one config step that
+// generates the hand-off task directly (no separate prompt page).
+for (const marker of ['编辑式线稿', '复古海报插画', '3D 黏土风', 'style.thumb', '上传 SRT', '口播示例', '主角性别', '9:16', '生成动画']) {
   assert.ok(source.includes(marker), `client.js must mention ${marker}`);
 }
-step('client: tab type + guide card + body slot + 3-step wizard markers');
+assert.ok(!source.includes('step3:'), 'the old third step must be gone');
+step('client: tab type + guide card + two-step wizard with images/config/generate');
 
 console.log('\nall client checks passed');
 process.exit(failed === 0 ? 0 : 1);

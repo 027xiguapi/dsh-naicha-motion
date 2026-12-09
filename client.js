@@ -12,7 +12,7 @@ window.__ModuleLoader__.load({
     const COPY = {
       zh: {
         title: '手绘动画工作台', project: '工程', newProject: '新建', newTitle: '手绘动画',
-        step1: '选风格', step2: '音轨 & 字幕', step3: '提示词',
+        step1: '选风格', step2: '口播 & 配置',
         pickStyle: '选一个视觉风格', pickStyleHint: '风格只换颜料层：路径规划、时间轴和手部运动完全不变。',
         next: '下一步', back: '上一步', selected: '当前选择',
         audioTitle: '音轨', audioHint: '上传你自己的配音或配乐，用来对齐字幕时间轴。',
@@ -27,10 +27,13 @@ window.__ModuleLoader__.load({
         applyTitle: '切分镜', applyHint: '字幕是时间轴，镜头才是画面单位。',
         modeAuto: '合并（推荐）', modeEach: '每条一镜', maxSeconds: '单镜上限', seconds: '秒',
         apply: '应用为分镜', applied: '已生成镜头', sceneCount: '个镜头',
-        promptTitle: '提示词', promptHint: '静帧提示词给生图用；Agent 任务整段发给 Agent，它会按 skill 跑完绘画与出片。',
-        tabStills: '静帧提示词', tabAgent: 'Agent 任务', tabAnchor: '风格锚点',
-        copy: '复制', copyAll: '复制全部', copied: '已复制', sendAgent: '发送给 Agent',
-        needScenes: '先切分镜，才能生成提示词。',
+        configTitle: '生成配置', configHint: '画幅、主角与人物参考会写进交给 skill 的任务；配音用下方上传的音轨。',
+        aspect: '画幅', actor: '主角性别', refImage: '人物参考图（可选）', refPick: '上传人物参考（png / jpg / webp）',
+        example: '口播示例', granularity: '字幕粒度', clause: '短句', sentenceMode: '整句',
+        generate: '⚡ 生成动画', generated: '已生成动画任务', generatingTask: '正在生成动画…',
+        advanced: '静帧与渲染（可选）', sendAgent: '发送给 Agent',
+        copy: '复制', copyAll: '复制全部', copied: '已复制',
+        needScenes: '先切分镜，才能生成动画。',
         scenesTitle: '镜头与静帧', importStill: '导入静帧', duration: '时长（秒）',
         noStill: '尚未导入静帧', safe: '底部 24% 为字幕安全区',
         renderTitle: '渲染', plan: '路线预检', preview: '渲染预览', film: '导出 H.264',
@@ -40,12 +43,12 @@ window.__ModuleLoader__.load({
         console: '调试台', consoleHint: '打开调试台：实时日志、区域/顺序/权重编辑、QA 诊断',
         running: '正在处理…', ready: '就绪', apiError: '本地服务不可用。请重载 DSH 窗口或检查插件日志。', retry: '重试',
         styleSaved: '风格已保存', audioSaved: '音轨已上传', srtSaved: '字幕已保存', realigned: '时间轴已按音轨对齐',
-        empty: '新建工程开始。', promptReady: '提示词已生成',
-        frame: '帧', generatingPrompt: '正在生成提示词…',
+        empty: '新建工程开始。', promptReady: '任务已生成',
+        frame: '帧', generatingPrompt: '正在生成…', male: '男生 / 男声', female: '女生 / 女声', noRef: '无人物参考',
       },
       en: {
         title: 'Hand-drawn studio', project: 'Project', newProject: 'New', newTitle: 'Untitled animation',
-        step1: 'Style', step2: 'Audio & subs', step3: 'Prompts',
+        step1: 'Style', step2: 'Narration & config',
         pickStyle: 'Pick a visual style', pickStyleHint: 'A style only swaps the paint layer: route, timeline and hand motion stay identical.',
         next: 'Next', back: 'Back', selected: 'Selected',
         audioTitle: 'Audio', audioHint: 'Upload your own narration or music to lock the subtitle timeline to it.',
@@ -60,10 +63,13 @@ window.__ModuleLoader__.load({
         applyTitle: 'Split into scenes', applyHint: 'Subtitles are the timeline; scenes are the drawing unit.',
         modeAuto: 'Merge (recommended)', modeEach: 'One per cue', maxSeconds: 'Max per scene', seconds: 's',
         apply: 'Apply to scenes', applied: 'Scenes created', sceneCount: 'scenes',
-        promptTitle: 'Prompts', promptHint: 'Still prompts feed image generation; the agent task runs the skill end to end.',
-        tabStills: 'Still prompts', tabAgent: 'Agent task', tabAnchor: 'Style anchor',
-        copy: 'Copy', copyAll: 'Copy all', copied: 'Copied', sendAgent: 'Send to agent',
-        needScenes: 'Split into scenes first to build prompts.',
+        configTitle: 'Generation config', configHint: 'Aspect, protagonist and reference feed the skill task; voice comes from the uploaded audio.',
+        aspect: 'Aspect', actor: 'Protagonist', refImage: 'Character reference (optional)', refPick: 'Upload a reference (png / jpg / webp)',
+        example: 'Narration sample', granularity: 'Cue size', clause: 'Short', sentenceMode: 'Full sentence',
+        generate: '⚡ Generate animation', generated: 'Animation task ready', generatingTask: 'Generating animation…',
+        advanced: 'Stills & render (optional)', sendAgent: 'Send to agent',
+        copy: 'Copy', copyAll: 'Copy all', copied: 'Copied',
+        needScenes: 'Split into scenes first.',
         scenesTitle: 'Scenes & stills', importStill: 'Import still', duration: 'Duration (s)',
         noStill: 'No still imported', safe: 'Bottom 24% is the caption-safe band',
         renderTitle: 'Render', plan: 'Route check', preview: 'Preview', film: 'Export H.264',
@@ -73,15 +79,15 @@ window.__ModuleLoader__.load({
         console: 'Console', consoleHint: 'Open the console: live logs, region/order/weight editing, QA diagnostics',
         running: 'Working…', ready: 'Ready', apiError: 'Local service unavailable. Reload DSH or check the plugin log.', retry: 'Retry',
         styleSaved: 'Style saved', audioSaved: 'Audio uploaded', srtSaved: 'Subtitles saved', realigned: 'timeline re-aligned to audio',
-        empty: 'Create a project to begin.', promptReady: 'Prompts ready',
-        frame: 'frame', generatingPrompt: 'Building prompts…',
+        empty: 'Create a project to begin.', promptReady: 'Task ready',
+        frame: 'frame', generatingPrompt: 'Building…', male: 'Boy / male voice', female: 'Girl / female voice', noRef: 'No reference',
       },
     };
 
     const FALLBACK_STYLES = [
-      { id: 'line-art', label: { zh: '编辑式线稿', en: 'Editorial line art' }, tagline: { zh: '单色墨线 + 纸纹', en: 'Single-ink line work' }, swatches: ['#f7f3e9', '#1d1915', '#6b6259'] },
-      { id: 'poster', label: { zh: '复古海报插画', en: 'Retro poster' }, tagline: { zh: '四色丝网套印 + 网点', en: 'Four-colour screen print' }, swatches: ['#f7f1e3', '#e2584a', '#2b395c', '#eebe5a'] },
-      { id: 'clay', label: { zh: '3D 黏土风', en: 'Clay 3D' }, tagline: { zh: '软陶定格质感', en: 'Stop-motion clay' }, swatches: ['#e8e2d8', '#c97b5a', '#8e9b8d', '#fffcf4'] },
+      { id: 'line-art', label: { zh: '编辑式线稿', en: 'Editorial line art' }, tagline: { zh: '单色墨线 + 纸纹', en: 'Single-ink line work' }, swatches: ['#f7f3e9', '#1d1915', '#6b6259'], thumb: '/naicha/assets/style-line-art.svg' },
+      { id: 'poster', label: { zh: '复古海报插画', en: 'Retro poster' }, tagline: { zh: '四色丝网套印 + 网点', en: 'Four-colour screen print' }, swatches: ['#f7f1e3', '#e2584a', '#2b395c', '#eebe5a'], thumb: '/naicha/assets/style-poster.svg' },
+      { id: 'clay', label: { zh: '3D 黏土风', en: 'Clay 3D' }, tagline: { zh: '软陶定格质感', en: 'Stop-motion clay' }, swatches: ['#e8e2d8', '#c97b5a', '#8e9b8d', '#fffcf4'], thumb: '/naicha/assets/style-clay.svg' },
     ];
 
     const CSS = `
@@ -106,11 +112,20 @@ window.__ModuleLoader__.load({
 .nms-step.is-on i{background:#a55848;color:#fff}
 .nms-step.is-done i{background:#6f8a6a;color:#fff}
 .nms-body{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:9px;padding-right:2px}
+.nms-styles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
 .nms-card{display:flex;flex-direction:column;gap:6px;text-align:left;font:inherit;color:inherit;background:rgba(127,127,127,.06);border:1px solid rgba(127,127,127,.25);border-radius:12px;padding:10px;cursor:pointer}
 .nms-card:hover{background:rgba(127,127,127,.12)}
 .nms-card.is-on{border-color:#a55848;background:rgba(165,88,72,.09);box-shadow:inset 0 0 0 1px #a55848}
 .nms-card b{font-size:13px}
+.nms-card img{width:100%;height:96px;object-fit:contain;border-radius:8px;border:1px solid rgba(127,127,127,.22);background:rgba(127,127,127,.06);display:block}
 .nms-card p{margin:0;font-size:11px;opacity:.72;line-height:1.45}
+.nms-cfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.nms-cfg>div{display:flex;flex-direction:column;gap:5px;min-width:0}
+.nms-aspects{display:flex;gap:4px}
+.nms-aspects .nms-btn{flex:1;font-size:11px;padding:4px}
+.nms-aspects .is-on{background:#a55848;border-color:#a55848;color:#fff}
+.nms-refimg{width:100%;max-height:88px;object-fit:contain;border-radius:8px;border:1px solid rgba(127,127,127,.25)}
+.nms-done{font-size:11px;background:rgba(99,140,94,.16);border:1px solid rgba(99,140,94,.4);border-radius:9px;padding:7px 9px}
 .nms-swatch{display:flex;gap:4px}
 .nms-swatch i{width:24px;height:8px;border-radius:3px;border:1px solid rgba(0,0,0,.08)}
 .nms-panel{border:1px solid rgba(127,127,127,.25);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;background:rgba(127,127,127,.04)}
@@ -135,6 +150,7 @@ window.__ModuleLoader__.load({
 .nms-scene img{width:100%;height:100%;object-fit:cover;display:block}
 .nms-scene span{position:absolute;left:3px;bottom:2px;border-radius:4px;padding:0 4px;background:#fff;color:#382b24;font-size:9px;max-width:84px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nms-canvas{position:relative;aspect-ratio:16/9;border:1px solid rgba(127,127,127,.25);border-radius:10px;background:#f6f0e5;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.nms-canvas.is-portrait{aspect-ratio:9/16;height:300px;width:auto;align-self:center}
 .nms-canvas img{max-width:100%;max-height:100%;object-fit:contain}
 .nms-canvas .nms-safe{position:absolute;left:0;right:0;bottom:0;height:24%;border-top:1px dashed rgba(165,88,72,.65);background:rgba(165,88,72,.04);pointer-events:none}
 .nms-placeholder{opacity:.55;text-align:center;padding:16px;font-size:11px}
@@ -174,7 +190,7 @@ window.__ModuleLoader__.load({
 
     function Stepper(props) {
       const { step, onPick, t } = props;
-      const items = [[1, t.step1], [2, t.step2], [3, t.step3]];
+      const items = [[1, t.step1], [2, t.step2]];
       return h('div', { className: 'nms-steps' }, items.map(([n, label]) => h('button', {
         key: n,
         type: 'button',
@@ -204,7 +220,9 @@ window.__ModuleLoader__.load({
       const [sentence, setSentence] = useState('');
       const [sceneIndex, setSceneIndex] = useState(0);
       const [bundle, setBundle] = useState(null);
-      const [promptTab, setPromptTab] = useState('stills');
+      const [examples, setExamples] = useState([]);
+      const [generated, setGenerated] = useState(null);
+      const [granularity, setGranularity] = useState('clause');
       const [report, setReport] = useState(null);
       const [preview, setPreview] = useState(null);
       const [previewFrame, setPreviewFrame] = useState(0);
@@ -214,6 +232,7 @@ window.__ModuleLoader__.load({
       const audioRef = useRef(null);
       const srtRef = useRef(null);
       const stillRef = useRef(null);
+      const refImageRef = useRef(null);
       const projectRef = useRef(null);
       const draftRef = useRef(null);
       projectRef.current = project;
@@ -244,7 +263,8 @@ window.__ModuleLoader__.load({
         setPreview(null);
         setPreviewFrame(0);
         setBundle(null);
-        setStep(value.project?.scenes?.length ? 3 : 1);
+        setGenerated(null);
+        setStep(value.project?.scenes?.length ? 2 : 1);
         return value.project;
       }, [api]);
 
@@ -256,6 +276,7 @@ window.__ModuleLoader__.load({
             const active = tabActions?.getState?.() || null;
             const currentId = navigationProjectId || projectFromAddress || active?.projectId;
             api('/styles').then((value) => { if (alive && value?.styles?.length) setStyles(value.styles); }).catch(() => {});
+            api('/examples').then((value) => { if (alive && value?.examples?.length) setExamples(value.examples); }).catch(() => {});
             if (typeof currentId === 'string' && currentId) { await openProject(currentId); return; }
             const rows = await refreshList();
             if (!alive) return;
@@ -277,6 +298,33 @@ window.__ModuleLoader__.load({
       const scene = scenes[sceneIndex] || null;
       const cues = project?.subtitles?.cues || [];
       const audio = project?.audio || null;
+      const aspect = (Number(project?.spec?.width) || 1920) >= (Number(project?.spec?.height) || 1080) ? '16:9' : '9:16';
+      const safePct = Math.round((Number(project?.caption_safe_ratio) || 0.24) * 100);
+      const gender = project?.voice?.gender === 'female' ? 'female' : 'male';
+      const actorLabel = gender === 'female' ? t.female : t.male;
+
+      const patchProject = useCallback(async (patch) => {
+        const next = { ...projectRef.current, ...patch };
+        setProject(next);
+        try { await persist(next); } catch (e) { setError(e.message || t.apiError); }
+      }, [persist, t]);
+
+      const setAspect = useCallback((id, width, height) => patchProject({
+        aspect: id, spec: { ...(projectRef.current?.spec || {}), width, height, fps: projectRef.current?.spec?.fps || 24 },
+      }), [patchProject]);
+
+      const uploadReference = useCallback(async (file) => {
+        if (!file || !projectId) return;
+        setBusy(true); setStatus(t.running);
+        try {
+          const result = await api(`/projects/${encodeURIComponent(projectId)}/image?name=${encodeURIComponent(file.name)}`, {
+            method: 'POST', body: file, headers: { 'content-type': file.type || 'application/octet-stream' },
+          });
+          await patchProject({ character_ref: result.image });
+          setStatus(t.refImage);
+        } catch (e) { setError(e.message || t.apiError); }
+        finally { setBusy(false); }
+      }, [api, patchProject, projectId, t]);
 
       const fileUrl = useCallback((relative) => {
         if (!relative || !projectId) return '';
@@ -356,14 +404,14 @@ window.__ModuleLoader__.load({
         setBusy(true); setStatus(t.running);
         try {
           const value = await api(`/projects/${encodeURIComponent(projectId)}/subtitles`, {
-            method: 'POST', body: JSON.stringify({ ...payload, duration: audio?.duration || 0 }),
+            method: 'POST', body: JSON.stringify({ ...payload, maxChars: payload.maxChars || (granularity === 'sentence' ? 30 : 18), mode: payload.mode || granularity, duration: audio?.duration || 0 }),
           });
           setProject(value.project);
           setStatus(`${t.srtSaved} · ${value.subtitles?.cues?.length || 0} ${t.cues}`);
           return value;
         } catch (e) { setStatus(e.message || t.apiError); return null; }
         finally { setBusy(false); }
-      }, [api, audio, projectId, t]);
+      }, [api, audio, granularity, projectId, t]);
 
       const uploadSrt = useCallback(async (file) => {
         if (!file) return;
@@ -394,8 +442,8 @@ window.__ModuleLoader__.load({
           setProject(value.project);
           setSceneIndex(0);
           setBundle(null);
-          setStatus(`${t.applied} · ${value.scenes?.length || 0} ${t.sceneCount}`);
-          setStep(3);
+          setStatus(`${t.applied} · ${value.scenes?.length || 0} ${t.sceneCount} · ${t.generate}`);
+          setGenerated(null);
         } catch (e) { setStatus(e.message || t.apiError); }
         finally { setBusy(false); }
       }, [api, cues, groupMode, maxSeconds, projectId, t]);
@@ -411,23 +459,33 @@ window.__ModuleLoader__.load({
         } catch (e) { setStatus(e.message || t.apiError); return null; }
       }, [api, projectId, t]);
 
-      useEffect(() => {
-        if (step === 3 && !bundle && scenes.length) loadBundle();
-      }, [step, bundle, scenes.length, loadBundle]);
-
       const copyText = useCallback(async (text, label) => {
         try { await navigator.clipboard.writeText(text); setStatus(`${t.copied}${label ? ` · ${label}` : ''}`); }
         catch { setStatus(text.slice(0, 120)); }
       }, [t]);
 
-      const sendToAgent = useCallback(() => {
-        const task = bundle?.agentTask || '';
+      const sendTask = useCallback((task) => {
         if (!task) return;
         if (tabActions?.applyToComposer) {
           try { tabActions.applyToComposer(task); setStatus(t.copied); return; } catch { /* clipboard fallback */ }
         }
         copyText(task);
-      }, [bundle, copyText, tabActions, t]);
+      }, [copyText, tabActions, t]);
+
+      const generateAnimation = useCallback(async () => {
+        if (!projectId || !scenes.length) return;
+        setBusy(true); setStatus(t.generatingTask);
+        try {
+          await persist(projectRef.current);
+          const result = await loadBundle();
+          if (!result) throw new Error(t.apiError);
+          const seconds = scenes.reduce((sum, row) => sum + (Number(row.duration) || 0), 0);
+          setGenerated({ ...result.config, scenes: scenes.length, seconds: seconds.toFixed(1) });
+          sendTask(result.agentTask);
+          setStatus(`${t.generated} · ${scenes.length} ${t.sceneCount} · ${fmt(seconds)}`);
+        } catch (e) { setStatus(e.message || t.apiError); }
+        finally { setBusy(false); }
+      }, [api, fmt, loadBundle, persist, projectId, scenes, sendTask, t]);
 
       const uploadStill = useCallback(async (file) => {
         if (!file || !projectId || !scene) return;
@@ -491,22 +549,49 @@ window.__ModuleLoader__.load({
           h('h4', null, t.pickStyle),
           h('div', { className: 'nms-small' }, t.pickStyleHint),
         ),
-        ...styles.map((style) => h('button', {
+        h('div', { className: 'nms-styles' }, styles.map((style) => h('button', {
           key: style.id, type: 'button',
           className: `nms-card${project?.style === style.id ? ' is-on' : ''}`,
           disabled: busy,
           onClick: () => chooseStyle(style.id),
         },
+        style.thumb ? h('img', { src: style.thumb, alt: pick(style.label), loading: 'lazy' }) : null,
         h('div', { className: 'nms-swatch' }, (style.swatches || []).map((color) => h('i', { key: color, style: { background: color } }))),
         h('b', null, pick(style.label)),
         h('p', null, pick(style.tagline)),
         project?.style === style.id ? h('span', { className: 'nms-small' }, `✓ ${t.selected}`) : null,
-        )),
+        ))),
+      );
+
+      const configPanel = h('div', { className: 'nms-panel' },
+        h('h4', null, t.configTitle),
+        h('div', { className: 'nms-small' }, t.configHint),
+        h('div', { className: 'nms-cfg' },
+          h('div', null,
+            h('label', { className: 'nms-small' }, t.aspect),
+            h('div', { className: 'nms-aspects' },
+              h('button', { type: 'button', className: `nms-btn${aspect === '16:9' ? ' is-on' : ''}`, disabled: busy, onClick: () => setAspect('16:9', 1920, 1080) }, '16:9'),
+              h('button', { type: 'button', className: `nms-btn${aspect === '9:16' ? ' is-on' : ''}`, disabled: busy, onClick: () => setAspect('9:16', 1080, 1920) }, '9:16'))),
+          h('div', null,
+            h('label', { className: 'nms-small' }, t.actor),
+            h('select', { className: 'nms-select', style: { maxWidth: 'none' }, value: gender, onChange: (e) => patchProject({ voice: { ...(project?.voice || {}), gender: e.target.value } }) },
+              h('option', { value: 'male' }, t.male),
+              h('option', { value: 'female' }, t.female))),
+          h('div', null,
+            h('label', { className: 'nms-small' }, t.refImage),
+            project?.character_ref
+              ? h('img', { className: 'nms-refimg', src: fileUrl(project.character_ref), alt: '' })
+              : h('button', { className: 'nms-drop', type: 'button', disabled: busy, onClick: () => refImageRef.current?.click() }, t.refPick),
+            project?.character_ref ? h('button', { className: 'nms-btn nms-btn-sm', onClick: () => patchProject({ character_ref: '' }) }, t.clear) : null,
+            h('input', {
+              ref: refImageRef, className: 'nms-file', type: 'file', accept: 'image/png,image/jpeg,image/webp',
+              onChange: (e) => { uploadReference(e.target.files?.[0]); e.target.value = ''; },
+            }))),
       );
 
       const audioPanel = h('div', { className: 'nms-panel' },
         h('h4', null, t.audioTitle),
-        h('div', { className: 'nms-small' }, t.audioHint),
+        h('div', { className: 'nms-small' }, `${t.audioHint} ${actorLabel}`),
         audio?.file
           ? h('div', { className: 'nms-row' },
             h('span', { className: 'nms-chip' }, h('b', null, audio.name || 'audio'), h('em', null, audio.duration ? fmt(audio.duration) : '—')),
@@ -537,12 +622,21 @@ window.__ModuleLoader__.load({
         srtMode === 'upload'
           ? h('button', { className: 'nms-drop', type: 'button', onClick: () => srtRef.current?.click() }, t.srtDrop)
           : h('div', { className: 'nms-panel', style: { padding: 0, border: 'none', background: 'transparent', gap: '6px' } },
+            examples.length ? h('div', { className: 'nms-row' },
+              h('span', { className: 'nms-small' }, `${t.example}：`),
+              examples.map((example) => h('button', {
+                key: example.id, type: 'button', className: 'nms-btn nms-btn-sm',
+                onClick: () => { setSentence(example.text); setGranularity(example.maxChars >= 30 ? 'sentence' : 'clause'); setStatus(`${pick(example.label)} · ${t.genSrt}`); },
+              }, pick(example.label)))) : null,
             h('label', { className: 'nms-small' }, t.sentenceLabel),
             h('textarea', {
               className: 'nms-area', value: sentence, placeholder: t.sentencePlaceholder,
               onChange: (e) => setSentence(e.target.value),
             }),
             h('div', { className: 'nms-row' },
+              h('span', { className: 'nms-small' }, t.granularity),
+              h('button', { type: 'button', className: `nms-tab${granularity === 'clause' ? ' is-on' : ''}`, onClick: () => setGranularity('clause') }, t.clause),
+              h('button', { type: 'button', className: `nms-tab${granularity === 'sentence' ? ' is-on' : ''}`, onClick: () => setGranularity('sentence') }, t.sentenceMode),
               h('button', { className: 'nms-btn nms-btn-sm nms-btn-primary', disabled: busy || !sentence.trim(), onClick: generateSrt }, busy ? t.generating : (cues.length ? t.regen : t.genSrt)),
             ),
           ),
@@ -577,56 +671,15 @@ window.__ModuleLoader__.load({
         ),
       ) : null;
 
-      const step2 = h('div', { className: 'nms-body' },
-        audioPanel,
-        subtitlePanel,
-        applyPanel,
+      const generatePanel = scenes.length ? h('div', { className: 'nms-panel' },
+        h('h4', null, t.generate),
+        h('div', { className: 'nms-small' }, `${aspect} · ${actorLabel} · ${project?.character_ref ? t.refImage : t.noRef} · ${scenes.length} ${t.sceneCount}。生成后由 $hand-drawn-follow-animation 完成绘画与出片。`),
         h('div', { className: 'nms-row' },
-          h('button', { className: 'nms-btn', onClick: () => setStep(1) }, `← ${t.back}`),
-          h('button', { className: 'nms-btn', disabled: !scenes.length, onClick: () => setStep(3) }, `${t.next} →`),
+          h('button', { className: 'nms-btn nms-btn-primary', disabled: busy, onClick: generateAnimation }, t.generate),
+          h('button', { className: 'nms-btn', disabled: busy || !scenes.length, onClick: () => render('plan') }, t.plan),
         ),
-      );
-
-      const promptTabs = h('div', { className: 'nms-tabs' },
-        h('button', { className: `nms-tab${promptTab === 'stills' ? ' is-on' : ''}`, onClick: () => setPromptTab('stills') }, t.tabStills),
-        h('button', { className: `nms-tab${promptTab === 'agent' ? ' is-on' : ''}`, onClick: () => setPromptTab('agent') }, t.tabAgent),
-        h('button', { className: `nms-tab${promptTab === 'anchor' ? ' is-on' : ''}`, onClick: () => setPromptTab('anchor') }, t.tabAnchor),
-      );
-
-      const promptBody = !bundle
-        ? h('div', { className: 'nms-small' }, t.generatingPrompt)
-        : promptTab === 'agent'
-          ? h('div', { className: 'nms-panel', style: { padding: 0, border: 'none', background: 'transparent', gap: '6px' } },
-            h('div', { className: 'nms-row' },
-              h('button', { className: 'nms-btn nms-btn-sm nms-btn-primary', onClick: sendToAgent }, t.sendAgent),
-              h('button', { className: 'nms-btn nms-btn-sm', onClick: () => copyText(bundle.agentTask) }, t.copyAll),
-            ),
-            h('pre', { className: 'nms-prompt' }, bundle.agentTask),
-          )
-          : promptTab === 'anchor'
-            ? h('div', { className: 'nms-panel', style: { padding: 0, border: 'none', background: 'transparent', gap: '6px' } },
-              h('div', { className: 'nms-row' },
-                h('button', { className: 'nms-btn nms-btn-sm', onClick: () => copyText(bundle.style.anchor) }, t.copy),
-              ),
-              h('pre', { className: 'nms-prompt' }, bundle.style.anchor),
-            )
-            : h('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px' } },
-              bundle.scenes.map((row) => h('div', { key: row.id, className: 'nms-panel' },
-                h('h4', null, `${row.index + 1}. ${row.title}`, h('span', { className: 'nms-small' }, fmt(row.duration))),
-                h('pre', { className: 'nms-prompt' }, row.imagePrompt),
-                h('div', { className: 'nms-row' },
-                  h('button', { className: 'nms-btn nms-btn-sm', onClick: () => copyText(row.imagePrompt, row.title) }, t.copy),
-                  h('button', { className: 'nms-btn nms-btn-sm', onClick: () => copyText(row.routeNotes, row.title) }, `${t.copy} · 绘制`),
-                ),
-              )),
-            );
-
-      const promptPanel = h('div', { className: 'nms-panel' },
-        h('h4', null, t.promptTitle),
-        h('div', { className: 'nms-small' }, t.promptHint),
-        promptTabs,
-        bundle ? promptBody : h('div', { className: 'nms-small' }, scenes.length ? t.generatingPrompt : t.needScenes),
-      );
+        generated ? h('div', { className: 'nms-done' }, `✓ ${t.generated} · ${generated.scenes} ${t.sceneCount} / ${generated.seconds}s · ${generated.aspect} · ${generated.voiceLabel}`) : null,
+      ) : null;
 
       const sceneStrip = h('div', { className: 'nms-panel' },
         h('h4', null, t.scenesTitle, h('span', { className: 'nms-small' }, `${scenes.length} ${t.sceneCount}`)),
@@ -634,11 +687,11 @@ window.__ModuleLoader__.load({
           key: row.id || index, type: 'button', className: 'nms-scene', 'aria-current': index === sceneIndex,
           title: row.title || `${index + 1}`, onClick: () => { setSceneIndex(index); setPreviewFrame(0); },
         }, row.image ? h('img', { src: fileUrl(row.image), alt: '' }) : null, h('span', null, row.title || `${index + 1}`)))),
-        h('div', { className: 'nms-canvas' }, artwork
+        h('div', { className: `nms-canvas${aspect === '9:16' ? ' is-portrait' : ''}` }, artwork
           ? h('img', { src: artwork, alt: scene?.title || '' })
           : h('div', { className: 'nms-placeholder' }, t.noStill),
           h('div', { className: 'nms-safe' })),
-        h('div', { className: 'nms-small' }, t.safe),
+        h('div', { className: 'nms-small' }, `底部 ${safePct}% 为字幕安全区`),
         preview && scenePreview ? h('div', { className: 'nms-row' },
           h('button', { className: 'nms-btn nms-btn-sm', disabled: previewFrame <= 0, onClick: () => setPreviewFrame((f) => Math.max(0, f - 1)) }, '‹'),
           h('button', { className: 'nms-btn nms-btn-sm', onClick: () => setPlaying((v) => !v), title: playing ? '暂停' : '播放' }, playing ? '⏸' : '▶'),
@@ -681,21 +734,27 @@ window.__ModuleLoader__.load({
         h('button', { className: 'nms-btn nms-btn-primary', disabled: busy || !scenes.length, onClick: () => render('film') }, t.film),
       );
 
-      const step3 = h('div', { className: 'nms-body' },
-        promptPanel,
-        sceneStrip,
-        scenes.some((row) => !row.image)
-          ? h('div', { className: 'nms-warn' }, `⚠ ${scenes.filter((row) => !row.image).length} / ${scenes.length} ${t.missingStills}`)
-          : null,
-        h('details', { className: 'nms-details' },
-          h('summary', null, `${t.qa}${report ? ` · ${report.ok ? '✓' : '⚠'}` : ''}`),
-          h('pre', { className: 'nms-report' }, reportText),
-        ),
+      const step2 = h('div', { className: 'nms-body' },
+        configPanel,
+        generatePanel,
+        audioPanel,
+        subtitlePanel,
+        applyPanel,
+        scenes.length ? h('details', { className: 'nms-details' },
+          h('summary', null, `${t.advanced} · ${scenes.length} ${t.sceneCount}`),
+          sceneStrip,
+          scenes.some((row) => !row.image)
+            ? h('div', { className: 'nms-warn' }, `⚠ ${scenes.filter((row) => !row.image).length} / ${scenes.length} ${t.missingStills}`)
+            : null,
+          h('details', { className: 'nms-details' },
+            h('summary', null, `${t.qa}${report ? ` · ${report.ok ? '✓' : '⚠'}` : ''}`),
+            h('pre', { className: 'nms-report' }, reportText),
+          ),
+          footer,
+        ) : null,
         h('div', { className: 'nms-row' },
-          h('button', { className: 'nms-btn', onClick: () => setStep(2) }, `← ${t.back}`),
-          h('button', { className: 'nms-btn', disabled: busy || !scenes.length, onClick: loadBundle }, `↻ ${t.refreshPrompt}`),
+          h('button', { className: 'nms-btn', onClick: () => setStep(1) }, `← ${t.back}`),
         ),
-        footer,
       );
 
       return h('div', { className: 'nms-root' },
@@ -708,7 +767,7 @@ window.__ModuleLoader__.load({
         project ? h(Stepper, { step, onPick: setStep, t }) : null,
         !project
           ? h('div', { className: 'nms-placeholder' }, t.empty)
-          : step === 1 ? step1 : step === 2 ? step2 : step3,
+          : step === 1 ? step1 : step2,
         h('div', { className: 'nms-status' }, status),
       );
     }

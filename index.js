@@ -3,9 +3,10 @@
  * deterministic renderer.
  *
  * Flow served here:
- *   1. GET  /styles                        style cards for the workbench
+ *   1. GET  /styles                        style cards (with thumbnails)
+ *      GET  /examples                      ready-to-use narration samples
  *   2. POST /projects/:id/audio            user audio file (+ ffprobe duration)
- *   3. POST /projects/:id/subtitles        SRT upload or one-sentence generation
+ *   3. POST /projects/:id/subtitles        SRT upload or narration -> timed cues
  *      POST /projects/:id/subtitles/apply  cues -> scenes
  *   4. POST /projects/:id/prompt           still prompts + agent task for the skill
  */
@@ -18,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { STYLES } from './styles.js';
 import { cuesFromText, groupCues, normalizeCues, parseSrt, rescaleCues, rescaleScenes, toSrt } from './subtitles.js';
 import { buildPromptBundle } from './prompt.js';
+import { EXAMPLES } from './examples.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const RENDERER = path.join(HERE, 'python', 'naicha_render.py');
@@ -221,6 +223,19 @@ function createStore(root) {
       const filename = `${Date.now().toString(36)}-${randomUUID().slice(0, 8)}${ext}`;
       await writeFile(fence(dir, path.join('assets', filename)), bytes, { flag: 'wx' }); return { image: `assets/${filename}` };
     },
+    /** Import a local image file as a scene still, then write scenes[i].image back. */
+    async importStill(id, sceneIndex, filePath) {
+      const source = path.resolve(String(filePath));
+      const bytes = await readFile(source);
+      const added = await this.addImage(id, path.basename(source), bytes);
+      const result = await this.patch(id, (project) => {
+        const index = Number(sceneIndex);
+        if (!Number.isInteger(index) || index < 0 || !project.scenes[index]) throw new Error(`scene ${index + 1} does not exist`);
+        project.scenes[index].image = added.image;
+        return project;
+      });
+      return { id, scene: sceneIndex + 1, image: added.image, project: result.project };
+    },
     async addAudio(id, name, bytes) {
       const { dir } = await this.get(id);
       if (bytes.length > MAX_AUDIO) throw new Error('audio exceeds 64 MiB');
@@ -326,6 +341,7 @@ async function serveFile(req, res, root, relative) {
   const ext = path.extname(file).toLowerCase();
   const mime = new Map([
     ['.html', 'text/html; charset=utf-8'], ['.js', 'text/javascript; charset=utf-8'], ['.css', 'text/css; charset=utf-8'],
+    ['.svg', 'image/svg+xml'],
     ['.png', 'image/png'], ['.jpg', 'image/jpeg'], ['.jpeg', 'image/jpeg'], ['.webp', 'image/webp'],
     ['.mp4', 'video/mp4'], ['.json', 'application/json; charset=utf-8'], ['.srt', 'text/plain; charset=utf-8'],
     ['.mp3', 'audio/mpeg'], ['.wav', 'audio/wav'], ['.m4a', 'audio/mp4'], ['.aac', 'audio/aac'],
@@ -358,10 +374,11 @@ function registerTools(ctx, store) {
     define('naicha_get_project', '读取手绘动画工程：风格、镜头、音轨、字幕、静帧和设置。', { id: { type: 'string', required: true } }, async ({ id }) => store.get(id)),
     define('naicha_update_project', '保存手绘动画工程 JSON，保持未修改内容。', { id: { type: 'string', required: true }, project: { type: 'object', required: true } }, async ({ id, project }) => store.update(id, project)),
     define('naicha_build_prompt', '生成该工程的静帧提示词、绘制要求与交给 hand-drawn-follow-animation 的 Agent 任务文本。', { id: { type: 'string', required: true } }, async ({ id }) => store.prompt(id)),
+    define('naicha_import_still', '把本地图片导入为某镜静帧并写回工程。scene 用 1-based 序号，filePath 是图片绝对路径（PNG/JPEG/WebP）。', { id: { type: 'string', required: true }, scene: { type: 'number', required: true }, filePath: { type: 'string', required: true } }, async ({ id, scene, filePath }) => store.importStill(id, Number(scene) - 1, filePath)),
     define('naicha_generate_subtitles', '由一句话生成 SRT 时间轴，或导入现成 SRT 文本；duration 为音轨长度时按音轨对齐。', { id: { type: 'string', required: true }, text: { type: 'string' }, srt: { type: 'string' }, duration: { type: 'number' } }, async ({ id, text, srt, duration }) => {
       if (srt) return store.setSubtitles(id, { cues: parseSrt(srt), source: 'upload', duration: duration || 0 });
       if (!text) throw new Error('text or srt is required');
-      return store.setSubtitles(id, { cues: cuesFromText(text, { duration: duration || 0 }), source: 'generated', duration: duration || 0 });
+      return store.setSubtitles(id, { cues: cuesFromText(text, { duration: duration || 0, mode: 'sentence' }), source: 'generated', duration: duration || 0 });
     }),
     define('naicha_apply_subtitles', '把字幕时间轴切分为镜头：mode=each 每条一镜，mode=auto 按 maxSeconds 合并。', { id: { type: 'string', required: true }, mode: { type: 'string', enum: ['each', 'auto'] }, maxSeconds: { type: 'number' } }, async ({ id, mode, maxSeconds }) => store.applySubtitles(id, { mode, maxSeconds })),
     define('naicha_render', '运行确定性渲染器：plan 预检、preview 生成预览、film 导出 H.264。先运行 plan。', { id: { type: 'string', required: true }, command: { type: 'string', required: true, enum: ['plan', 'preview', 'film'] } }, async ({ id, command }, exec) => store.render(id, command, exec?.signal)),
@@ -389,11 +406,14 @@ function registerServer(ctx, store) {
         return res.end(`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>手绘动画 · 调试台</title></head><body style="margin:0"><div id="root"></div><script src="${ROUTE}/console.js"></script></body></html>`);
       }
       if (url.pathname === `${ROUTE}/console.js`) return await serveFile(req, res, HERE, 'console.js');
+      const asset = url.pathname.match(/^\/naicha\/assets\/([\w.-]+\.svg)$/);
+      if (asset) return await serveFile(req, res, HERE, path.join('assets', asset[1]));
       if (!url.pathname.startsWith(`${ROUTE}/api/`)) return json(res, 404, { error: 'not found' });
       const apiPath = url.pathname.slice(`${ROUTE}/api`.length);
       if (req.method === 'OPTIONS') { res.writeHead(204, { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'GET,POST,PUT,DELETE,OPTIONS' }); return res.end(); }
       if (req.method === 'GET' && apiPath === '/version') return json(res, 200, { ok: true, version: '0.3.0', routes: 'split' });
-      if (req.method === 'GET' && apiPath === '/styles') return json(res, 200, { styles: STYLES.map(({ id, label, tagline, swatches }) => ({ id, label, tagline, swatches })) });
+      if (req.method === 'GET' && apiPath === '/styles') return json(res, 200, { styles: STYLES.map(({ id, label, tagline, swatches, thumb }) => ({ id, label, tagline, swatches, thumb })) });
+      if (req.method === 'GET' && apiPath === '/examples') return json(res, 200, { examples: EXAMPLES });
       if (req.method === 'GET' && apiPath === '/projects') return json(res, 200, { projects: await store.list() });
       if (req.method === 'POST' && apiPath === '/projects') return json(res, 201, await store.create((await readJsonBody(req, 32768)).title));
       const match = apiPath.match(/^\/projects\/([^/]+)(?:\/(.*))?$/);
@@ -417,7 +437,7 @@ function registerServer(ctx, store) {
         if (body.srt) return json(res, 200, await store.setSubtitles(id, { cues: parseSrt(body.srt), source: 'upload', duration }));
         if (body.cues) return json(res, 200, await store.setSubtitles(id, { cues: body.cues, source: body.source || 'upload', duration }));
         if (!body.text) throw new Error('provide srt, cues or text');
-        return json(res, 200, await store.setSubtitles(id, { cues: cuesFromText(body.text, { duration, maxChars: Number(body.maxChars) || 18 }), source: 'generated', duration }));
+        return json(res, 200, await store.setSubtitles(id, { cues: cuesFromText(body.text, { duration, maxChars: Number(body.maxChars) || 18, mode: body.mode }), source: 'generated', duration }));
       }
       if (req.method === 'POST' && action === 'subtitles/apply') {
         const body = await readJsonBody(req, 512 * 1024);
@@ -478,6 +498,7 @@ function registerServer(ctx, store) {
   };
 }
 
+export { createStore };
 export const name = 'naicha-motion';
 /**
  * Host-side services only. `sidebarRightTabs`, `slots` and `locale` live in the

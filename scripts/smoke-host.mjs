@@ -74,6 +74,12 @@ check('GET /projects (empty)', r.status === 200 && asJson(r).projects.length ===
 r = await invoke({ path: '/naicha/api/styles' });
 const styles = asJson(r);
 check('GET /styles (3 styles)', r.status === 200 && styles.styles.length === 3 && styles.styles.every((s) => s.label?.zh && s.swatches?.length), r.body.toString());
+check('styles carry preview images', styles.styles.every((s) => typeof s.thumb === 'string' && s.thumb.startsWith('/naicha/assets/')), JSON.stringify(styles.styles.map((s) => s.thumb)));
+r = await invoke({ path: '/naicha/assets/style-line-art.svg' });
+check('GET style thumbnail', r.status === 200 && /image\/svg\+xml/.test(String(r.headers['content-type'])) && r.body.includes('<svg'), `status ${r.status}`);
+r = await invoke({ path: '/naicha/api/examples' });
+const examples = asJson(r);
+check('GET /examples (wolf fable)', r.status === 200 && examples.examples.some((e) => e.id === 'wolf' && e.text.includes('狼来了')), r.body.toString().slice(0, 120));
 
 // 2. create project
 r = await invoke({ path: '/naicha/api/projects', method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title: '测试动画' }) });
@@ -110,6 +116,19 @@ const sentenceSubs = asJson(r);
 check('POST /subtitles (sentence)', r.status === 200 && sentenceSubs.subtitles.cues.length >= 2, r.body.toString());
 check('cues end at audio length', Math.abs(sentenceSubs.subtitles.cues.at(-1).end - 3) < 0.05, JSON.stringify(sentenceSubs.subtitles.cues.at(-1)));
 check('srt file written', typeof sentenceSubs.srt === 'string' && sentenceSubs.srt.includes('-->'), String(sentenceSubs.srt).slice(0, 60));
+
+// 5b. a whole narration sample becomes a downloadable SRT
+{
+  const fable = examples.examples.find((e) => e.id === 'wolf');
+  r = await invoke({
+    path: `/naicha/api/projects/${created.id}/subtitles`, method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ text: fable.text, maxChars: fable.maxChars, mode: fable.mode }),
+  });
+  const fableSubs = asJson(r);
+  check('narration sample -> cues', r.status === 200 && fableSubs.subtitles.cues.length >= 6, `${fableSubs.subtitles?.cues?.length} cues`);
+  check('narration sample -> SRT file', /狼来了/.test(String(fableSubs.srt)) && (fableSubs.srt.match(/-->/g) || []).length >= 6, String(fableSubs.srt).slice(0, 60));
+  check('narration SRT is long enough', fableSubs.subtitles.cues.at(-1).end > 20, String(fableSubs.subtitles.cues.at(-1).end));
+}
 
 // 6. subtitles from an uploaded SRT
 const srtText = '1\n00:00:00,000 --> 00:00:01,400\n从一片茶叶开始\n\n2\n00:00:01,400 --> 00:00:03,000\n一杯奶茶做好了\n';
@@ -177,6 +196,24 @@ check('film muxed user audio', filmResult.report?.audio?.muxed === true, JSON.st
   check('regions become ordered layers', layers.length === 2 && a.name === '左半', JSON.stringify(layers.map((l) => l.name)));
   check('weight 4 draws slower per point', rateA > 0 && Math.abs(rateA - rateB) / rateA < 0.05, `${rateA.toFixed(5)} vs ${rateB.toFixed(5)}`);
   check('layer spans are contiguous inside the scene', contiguous && inScene, JSON.stringify(layers.map((l) => [l.startSeconds, l.endSeconds])));
+}
+
+// 10c. generation config reaches prompts and the renderer
+{
+  const project = JSON.parse((await invoke({ path: `/naicha/api/projects/${created.id}` })).body.toString('utf8')).project;
+  project.aspect = '9:16';
+  project.spec = { width: 1080, height: 1920, fps: 24 };
+  project.voice = { gender: 'female' };
+  project.character_ref = 'assets/scene-milk-tea.png';
+  r = await invoke({ path: `/naicha/api/projects/${created.id}`, method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(project) });
+  check('PUT project (generation config)', r.status === 200, r.body.toString().slice(0, 120));
+  r = await invoke({ path: `/naicha/api/projects/${created.id}/prompt`, method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+  const configured = asJson(r)?.bundle;
+  check('prompt carries 9:16 spec', configured?.config?.aspect === '9:16' && configured.scenes[0].imagePrompt.includes('9:16'), JSON.stringify(configured?.config));
+  check('prompt carries protagonist + voice', /主角是女生/.test(configured.agentTask) && /女声/.test(configured.agentTask), configured.agentTask.slice(0, 160));
+  check('prompt carries reference image', /assets\/scene-milk-tea\.png/.test(configured.agentTask) && /重新设计人物、道具与构图/.test(configured.agentTask));
+  r = await invoke({ path: `/naicha/api/projects/${created.id}/render`, method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ command: 'plan' }) });
+  check('renderer honours portrait spec', asJson(r)?.report?.spec?.height === 1920 && asJson(r)?.report?.ok === true, JSON.stringify(asJson(r)?.report?.spec));
 }
 
 // 11. debug console page + its script

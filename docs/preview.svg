@@ -1,183 +1,116 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" font-family="system-ui,'Segoe UI','Microsoft YaHei',sans-serif">
   <defs>
     <style>
-      .bg{fill:#f6f0e5}
-      .panel{fill:#fffaf0;stroke:#ddcfb8;stroke-width:1.5}
-      .soft{fill:#f2ece0}
-      .accent{fill:#a55848}
-      .ink{fill:#352b24}
-      .mute{fill:#8b7c6c}
-      .mono{font-family:ui-monospace,'Cascadia Mono',Consolas,monospace}
-      .t{font-size:11px}
-      .s{font-size:9px}
-      .b{font-weight:650}
-      .card{fill:#f8f3e8;stroke:#e2d6c4;stroke-width:1.5}
-      .cardOn{fill:#f7ece6;stroke:#a55848;stroke-width:2}
-      .pill{fill:#fffaf0;stroke:#e2d6c4;stroke-width:1.2}
-      .pillOn{fill:#a55848}
-      .line{fill:#d8cab6}
+      .bg{fill:#f6f0e5}.panel{fill:#fffaf0;stroke:#ddcfb8;stroke-width:1.5}.soft{fill:#f2ece0}
+      .accent{fill:#a55848}.ink{fill:#352b24}.mute{fill:#8b7c6c}
+      .t{font-size:12px}.s{font-size:10px}.b{font-weight:650}
+      .card{fill:#f8f3e8;stroke:#e2d6c4;stroke-width:1.5}.cardOn{fill:#f7ece6;stroke:#a55848;stroke-width:2}
+      .pill{fill:#fffaf0;stroke:#e2d6c4;stroke-width:1.2}.pillOn{fill:#a55848}
     </style>
   </defs>
   <rect width="1200" height="640" class="bg"/>
+  <text x="36" y="28" class="ink b" font-size="16">手绘动画工作台</text>
+  <text x="36" y="48" class="mute s">两步配置完直接生成 · 不要再翻提示词页</text>
 
-  <!-- column 1: style -->
-  <g transform="translate(24,24)">
-    <rect width="368" height="592" rx="16" class="panel"/>
-    <text x="16" y="30" class="ink b" font-size="14">手绘动画工作台</text>
-    <rect x="284" y="16" width="68" height="20" rx="6" class="pill"/><text x="292" y="30" class="mute s">手绘动画 ▾</text>
-    <g transform="translate(16,46)">
-      <rect width="112" height="24" rx="8" class="pillOn"/><text x="10" y="16" class="s" fill="#fff">① 选风格</text>
-      <rect x="118" width="112" height="24" rx="8" class="pill"/><text x="128" y="16" class="mute s">② 音轨 &amp; 字幕</text>
-      <rect x="236" width="100" height="24" rx="8" class="pill"/><text x="246" y="16" class="mute s">③ 提示词</text>
-    </g>
-    <g transform="translate(16,82)">
-      <rect width="336" height="46" rx="10" class="soft"/>
-      <text x="12" y="20" class="ink t b">选一个视觉风格</text>
-      <text x="12" y="36" class="mute s">风格只换颜料层：路径、时间轴与手部运动不变。</text>
-    </g>
-    <g transform="translate(16,138)">
-      <rect width="336" height="92" rx="12" class="cardOn"/>
-      <g transform="translate(14,14)">
-        <rect width="26" height="9" rx="3" fill="#f7f3e9" stroke="#ddd"/><rect x="30" width="26" height="9" rx="3" fill="#1d1915"/>
-        <rect x="60" width="26" height="9" rx="3" fill="#6b6259"/>
-      </g>
-      <text x="14" y="46" class="ink" font-size="13" font-weight="700">编辑式线稿</text>
-      <text x="14" y="64" class="mute t">单色墨线 + 纸纹，像杂志内页的编辑插画</text>
-      <text x="14" y="80" class="accent s">✓ 当前选择</text>
-    </g>
-    <g transform="translate(16,240)">
-      <rect width="336" height="86" rx="12" class="card"/>
-      <g transform="translate(14,14)">
-        <rect width="26" height="9" rx="3" fill="#f7f1e3" stroke="#ddd"/><rect x="30" width="26" height="9" rx="3" fill="#e2584a"/>
-        <rect x="60" width="26" height="9" rx="3" fill="#2b395c"/><rect x="90" width="26" height="9" rx="3" fill="#eebe5a"/>
-      </g>
-      <text x="14" y="46" class="ink" font-size="13" font-weight="700">复古海报插画</text>
-      <text x="14" y="64" class="mute t">四色丝网套印 + 网点颗粒，复古旅行海报气质</text>
-    </g>
-    <g transform="translate(16,336)">
-      <rect width="336" height="86" rx="12" class="card"/>
-      <g transform="translate(14,14)">
-        <rect width="26" height="9" rx="3" fill="#e8e2d8" stroke="#ddd"/><rect x="30" width="26" height="9" rx="3" fill="#c97b5a"/>
-        <rect x="60" width="26" height="9" rx="3" fill="#8e9b8d"/><rect x="90" width="26" height="9" rx="3" fill="#fffcf4" stroke="#ddd"/>
-      </g>
-      <text x="14" y="46" class="ink" font-size="13" font-weight="700">3D 黏土风</text>
-      <text x="14" y="64" class="mute t">软陶定格质感，哑光表面与柔和体积光</text>
-    </g>
-    <text x="16" y="574" class="mute s">就绪</text>
+  <!-- step bar -->
+  <g transform="translate(36,64)">
+    <rect width="240" height="28" rx="9" class="pillOn"/><text x="14" y="19" fill="#fff" class="t b">① 选风格</text>
+    <rect x="250" width="240" height="28" rx="9" class="pill"/><text x="264" y="19" class="mute t b">② 口播 &amp; 配置</text>
   </g>
 
-  <!-- column 2: audio + subtitles -->
-  <g transform="translate(416,24)">
-    <rect width="368" height="592" rx="16" class="panel"/>
-    <text x="16" y="30" class="ink b" font-size="14">手绘动画工作台</text>
-    <g transform="translate(16,46)">
-      <rect width="112" height="24" rx="8" class="pill"/><text x="26" y="16" class="mute s">✓ 选风格</text>
-      <rect x="118" width="112" height="24" rx="8" class="pillOn"/><text x="128" y="16" class="s" fill="#fff">② 音轨 &amp; 字幕</text>
-      <rect x="236" width="100" height="24" rx="8" class="pill"/><text x="246" y="16" class="mute s">③ 提示词</text>
-    </g>
-    <g transform="translate(16,82)">
-      <rect width="336" height="118" rx="12" class="soft"/>
-      <text x="12" y="20" class="ink t b">音轨</text>
-      <text x="12" y="35" class="mute s">上传你自己的配音或配乐，用来对齐字幕时间轴。</text>
-      <rect x="12" y="46" width="312" height="34" rx="9" fill="none" stroke="#c9b69c" stroke-dasharray="4 3"/>
-      <text x="168" y="67" class="mute s" text-anchor="middle">点击或拖入音频（mp3 / wav / m4a / flac）</text>
-      <rect x="12" y="88" width="312" height="22" rx="5" fill="#e9e0cf"/>
-      <rect x="12" y="88" width="120" height="22" rx="5" fill="#cbbca4"/>
-      <text x="20" y="103" class="mute s">▶ 0:00 / 0:12</text>
-    </g>
-    <g transform="translate(16,210)">
-      <rect width="336" height="300" rx="12" class="soft"/>
-      <text x="12" y="20" class="ink t b">字幕 / 时间轴</text>
-      <text x="12" y="35" class="mute s">上传现成 SRT，或用一句话自动生成。</text>
-      <rect x="12" y="44" width="70" height="20" rx="10" class="pillOn"/><text x="21" y="58" class="s" fill="#fff">一句话生成</text>
-      <rect x="88" y="44" width="60" height="20" rx="10" class="pill"/><text x="97" y="58" class="mute s">上传 SRT</text>
-      <rect x="12" y="72" width="312" height="46" rx="8" fill="#fffaf0" stroke="#e2d6c4"/>
-      <text x="20" y="90" class="ink s">把一片茶叶放进杯子，加奶、加糖、加珍珠，</text>
-      <text x="20" y="106" class="ink s">用冰块降温，最后插上吸管。</text>
-      <rect x="12" y="126" width="64" height="22" rx="7" class="accent"/><text x="20" y="141" class="s" fill="#fff">重新生成</text>
-      <rect x="84" y="129" width="56" height="17" rx="8.5" fill="#e6dbca"/><text x="92" y="141" class="mute s">7 条字幕</text>
-      <rect x="146" y="129" width="72" height="17" rx="8.5" fill="#e6dbca"/><text x="154" y="141" class="mute s">总长 9.8s</text>
-      <g transform="translate(12,158)">
-        <rect width="312" height="20" rx="6" fill="#fffaf0" stroke="#e9dfcf"/><text x="6" y="14" class="mute s">00:00</text>
-        <text x="44" y="14" class="ink s">把一片茶叶放进杯子，</text>
-        <rect y="24" width="312" height="20" rx="6" fill="#fffaf0" stroke="#e9dfcf"/><text x="6" y="38" class="mute s">00:01</text>
-        <text x="44" y="38" class="ink s">加奶，</text>
-        <rect y="48" width="312" height="20" rx="6" fill="#fffaf0" stroke="#e9dfcf"/><text x="6" y="62" class="mute s">00:03</text>
-        <text x="44" y="62" class="ink s">加糖，</text>
-        <rect y="72" width="312" height="20" rx="6" fill="#fffaf0" stroke="#e9dfcf"/><text x="6" y="86" class="mute s">00:04</text>
-        <text x="44" y="86" class="ink s">加珍珠，</text>
-        <rect y="96" width="312" height="20" rx="6" fill="#fffaf0" stroke="#e9dfcf"/><text x="6" y="110" class="mute s">00:06</text>
-        <text x="44" y="110" class="ink s">用冰块降温，</text>
+  <!-- column 1: style cards with previews -->
+  <g transform="translate(36,108)">
+    <rect width="540" height="470" rx="16" class="panel"/>
+    <text x="18" y="30" class="ink t b">选一个视觉风格</text>
+    <text x="18" y="48" class="mute s">风格只换颜料层：路径、时间轴与手部运动不变。</text>
+
+    <g transform="translate(18,64)">
+      <rect width="158" height="180" rx="12" class="cardOn"/>
+      <rect x="10" y="10" width="138" height="82" rx="8" fill="#f7f3e9" stroke="#e2d6c4"/>
+      <g stroke="#1d1915" fill="none" stroke-width="1.8">
+        <path d="M54 58h60M56 58c2 18 10 26 28 26s26-8 28-26"/>
+        <path d="M84 56c-3-14 3-22 12-24-1 12-5 19-12 24"/>
+        <path d="M110 84c14-2 20 4 18 12-2 7-10 10-18 8"/>
       </g>
+      <rect x="10" y="98" width="18" height="6" fill="#f7f3e9" stroke="#ddd"/><rect x="32" y="98" width="18" height="6" fill="#1d1915"/><rect x="54" y="98" width="18" height="6" fill="#6b6259"/>
+      <text x="10" y="124" class="ink t b">编辑式线稿</text>
+      <text x="10" y="144" class="mute s">单色墨线 + 纸纹</text>
+      <text x="10" y="166" class="accent s">✓ 当前选择</text>
     </g>
-    <g transform="translate(16,520)">
-      <rect width="336" height="56" rx="12" class="soft"/>
-      <text x="12" y="18" class="ink t b">切分镜</text>
-      <rect x="12" y="26" width="64" height="18" rx="9" class="pillOn"/><text x="20" y="39" class="s" fill="#fff">合并（推荐）</text>
-      <rect x="82" y="26" width="58" height="18" rx="9" class="pill"/><text x="90" y="39" class="mute s">每条一镜</text>
-      <rect x="240" y="24" width="84" height="22" rx="7" class="accent"/><text x="249" y="39" class="s" fill="#fff">应用为分镜</text>
+
+    <g transform="translate(190,64)">
+      <rect width="158" height="180" rx="12" class="card"/>
+      <rect x="10" y="10" width="138" height="82" rx="8" fill="#f7f1e3" stroke="#e2d6c4"/>
+      <rect x="18" y="16" width="122" height="18" fill="#2b395c"/>
+      <circle cx="118" cy="25" r="9" fill="#eebe5a"/>
+      <rect x="18" y="38" width="122" height="46" fill="#568a7a"/>
+      <path d="M62 46h52l-6 30H68z" fill="#f7f1e3" stroke="#2b395c" stroke-width="2"/>
+      <path d="M78 44c-2-12 4-18 12-18-1 10-5 15-12 18" fill="#e2584a"/>
+      <circle cx="80" cy="66" r="3" fill="#e2584a"/><circle cx="90" cy="66" r="3" fill="#e2584a"/>
+      <rect x="10" y="98" width="18" height="6" fill="#f7f1e3" stroke="#ddd"/><rect x="32" y="98" width="18" height="6" fill="#e2584a"/><rect x="54" y="98" width="18" height="6" fill="#2b395c"/><rect x="76" y="98" width="18" height="6" fill="#eebe5a"/>
+      <text x="10" y="124" class="ink t b">复古海报插画</text>
+      <text x="10" y="144" class="mute s">四色丝网套印 + 网点</text>
     </g>
-    <text x="16" y="582" class="mute s">字幕已生成 · 7 条</text>
+
+    <g transform="translate(362,64)">
+      <rect width="158" height="180" rx="12" class="card"/>
+      <rect x="10" y="10" width="138" height="82" rx="8" fill="#e8e2d8" stroke="#e2d6c4"/>
+      <ellipse cx="79" cy="80" rx="44" ry="8" fill="#8e9b8d" opacity=".3"/>
+      <path d="M54 52c2 18 10 26 26 26s24-8 26-26z" fill="#c97b5a"/>
+      <ellipse cx="80" cy="52" rx="26" ry="6" fill="#fffcf4"/>
+      <ellipse cx="70" cy="38" rx="7" ry="13" fill="#8e9b8d" transform="rotate(-25 70 38)"/>
+      <ellipse cx="88" cy="36" rx="7" ry="13" fill="#8e9b8d" transform="rotate(20 88 36)"/>
+      <path d="M102 56c12-3 18 3 16 10-2 6-8 9-16 7" fill="none" stroke="#c97b5a" stroke-width="5"/>
+      <rect x="10" y="98" width="18" height="6" fill="#e8e2d8" stroke="#ddd"/><rect x="32" y="98" width="18" height="6" fill="#c97b5a"/><rect x="54" y="98" width="18" height="6" fill="#8e9b8d"/>
+      <text x="10" y="124" class="ink t b">3D 黏土风</text>
+      <text x="10" y="144" class="mute s">软陶定格质感</text>
+    </g>
+
+    <rect x="18" y="262" width="504" height="58" rx="10" class="soft"/>
+    <text x="32" y="284" class="ink t b">点一下即保存</text>
+    <text x="32" y="304" class="mute s">预览图随插件附带，离线可见；三种风格共用同一套运动系统。</text>
   </g>
 
-  <!-- column 3: prompts -->
-  <g transform="translate(808,24)">
-    <rect width="368" height="592" rx="16" class="panel"/>
-    <text x="16" y="30" class="ink b" font-size="14">手绘动画工作台</text>
-    <g transform="translate(16,46)">
-      <rect width="112" height="24" rx="8" class="pill"/><text x="26" y="16" class="mute s">✓ 选风格</text>
-      <rect x="118" width="112" height="24" rx="8" class="pill"/><text x="128" y="16" class="mute s">✓ 音轨 &amp; 字幕</text>
-      <rect x="236" width="100" height="24" rx="8" class="pillOn"/><text x="246" y="16" class="s" fill="#fff">③ 提示词</text>
-    </g>
-    <g transform="translate(16,82)">
-      <rect width="336" height="332" rx="12" class="soft"/>
-      <text x="12" y="20" class="ink t b">提示词</text>
-      <text x="12" y="35" class="mute s">静帧提示词给生图用；Agent 任务整段发给 Agent。</text>
-      <rect x="12" y="44" width="70" height="20" rx="10" class="pillOn"/><text x="21" y="58" class="s" fill="#fff">静帧提示词</text>
-      <rect x="88" y="44" width="62" height="20" rx="10" class="pill"/><text x="97" y="58" class="mute s">Agent 任务</text>
-      <rect x="156" y="44" width="60" height="20" rx="10" class="pill"/><text x="165" y="58" class="mute s">风格锚点</text>
+  <!-- column 2: config + generate -->
+  <g transform="translate(606,108)">
+    <rect width="558" height="470" rx="16" class="panel"/>
+    <text x="18" y="30" class="ink t b">生成配置</text>
+    <text x="18" y="48" class="mute s">写进交给 skill 的任务里。</text>
 
-      <g transform="translate(12,74)">
-        <rect width="312" height="150" rx="9" fill="#fffaf0" stroke="#e9dfcf"/>
-        <text x="10" y="18" class="ink s b">1. 把一片茶叶放进杯子 · 5.5s</text>
-        <g class="mono" font-size="8" fill="#5b4f44">
-          <text x="10" y="34">【风格】编辑式线稿。单色墨线手绘：暖白纸面，</text>
-          <text x="10" y="46">线条粗细有变化、收笔利落，少量排线做阴影。</text>
-          <text x="10" y="58">【配色】墨黑 #1D1915、纸色 #F7F3E9、灰 #6B6259</text>
-          <text x="10" y="70">【画面内容】一片茶叶放进杯子，加奶、加糖。</text>
-          <text x="10" y="82">【构图】单一视觉中心，主体占画面 45%–65%。</text>
-          <text x="10" y="94">【约束】16:9 横构图，单幅完整插画，不分格。</text>
-          <text x="10" y="106">【约束】下方 24% 为字幕安全区，主体落在上方。</text>
-          <text x="10" y="118">【禁止】文字、字母、数字、水印、logo、手、笔。</text>
-          <text x="10" y="130">【禁止】渐变、3D、照片质感、画框与投影。</text>
-          <text x="10" y="142">【镜头】第 1 / 2 镜。</text>
-        </g>
-      </g>
-      <g transform="translate(12,232)">
-        <rect width="72" height="20" rx="6" class="pill"/><text x="10" y="14" class="mute s">复制提示词</text>
-        <rect x="78" width="80" height="20" rx="6" class="pill"/><text x="86" y="14" class="mute s">复制绘制要求</text>
-      </g>
-      <g transform="translate(12,262)">
-        <rect width="312" height="58" rx="9" fill="#fffaf0" stroke="#e9dfcf"/>
-        <text x="10" y="18" class="ink s b">2. 用冰块降温，最后插上吸管 · 4.3s</text>
-        <g class="mono" font-size="8" fill="#5b4f44">
-          <text x="10" y="32">【风格】编辑式线稿。单色墨线手绘：暖白纸面，</text>
-          <text x="10" y="44">线条粗细有变化、收笔利落，少量排线做阴影。</text>
-        </g>
-      </g>
-    </g>
-    <g transform="translate(16,424)">
-      <rect width="336" height="92" rx="12" class="soft"/>
-      <text x="12" y="18" class="ink t b">镜头与静帧 · 2</text>
-      <rect x="12" y="26" width="80" height="44" rx="7" fill="#efe7d7" stroke="#e0d2bc"/>
-      <rect x="98" y="26" width="80" height="44" rx="7" fill="#efe7d7" stroke="#e0d2bc"/>
-      <rect x="12" y="76" width="60" height="8" rx="4" class="line"/>
-      <text x="220" y="40" class="mute s">底部 24% 为字幕安全区</text>
-    </g>
-    <g transform="translate(16,526)">
-      <rect x="196" width="64" height="24" rx="7" class="pill"/><text x="206" y="16" class="mute s">路线预检</text>
-      <rect x="266" width="70" height="24" rx="7" class="accent"/><text x="276" y="16" class="s" fill="#fff">导出 H.264</text>
-    </g>
-    <text x="16" y="582" class="mute s">已生成 2 个镜头</text>
+    <rect x="18" y="62" width="164" height="58" rx="10" class="soft"/>
+    <text x="30" y="82" class="mute s">画幅</text>
+    <rect x="30" y="90" width="64" height="20" rx="7" class="pillOn"/><text x="40" y="104" fill="#fff" class="s">16:9</text>
+    <rect x="100" y="90" width="64" height="20" rx="7" class="pill"/><text x="110" y="104" class="mute s">9:16</text>
+
+    <rect x="192" y="62" width="164" height="58" rx="10" class="soft"/>
+    <text x="204" y="82" class="mute s">主角性别</text>
+    <rect x="204" y="90" width="140" height="20" rx="7" fill="#fffaf0" stroke="#e2d6c4"/><text x="212" y="104" class="ink s">男生 / 男声</text>
+
+    <rect x="366" y="62" width="174" height="58" rx="10" class="soft"/>
+    <text x="378" y="82" class="mute s">人物参考图（可选）</text>
+    <rect x="378" y="90" width="150" height="20" rx="7" fill="none" stroke="#cbb99f" stroke-dasharray="4 3"/><text x="386" y="104" class="mute s">上传人物参考</text>
+
+    <rect x="18" y="132" width="522" height="58" rx="10" class="soft"/>
+    <text x="30" y="152" class="ink t b">配音音轨</text>
+    <text x="30" y="172" class="mute s">上传配音（性别与主角一致），或只上传配乐。</text>
+
+    <rect x="18" y="202" width="522" height="114" rx="10" class="card"/>
+    <text x="30" y="224" class="ink t b">字幕 / 时间轴</text>
+    <rect x="30" y="234" width="96" height="20" rx="9" class="pillOn"/><text x="38" y="248" fill="#fff" class="s">一句话生成</text>
+    <rect x="132" y="234" width="70" height="20" rx="9" class="pill"/><text x="140" y="248" class="mute s">上传 SRT</text>
+    <text x="30" y="276" class="ink s">口播示例：</text>
+    <rect x="94" y="262" width="120" height="20" rx="9" class="pill"/><text x="102" y="276" class="mute s">狼来了（寓言）</text>
+    <rect x="30" y="288" width="498" height="20" rx="7" fill="#fffaf0" stroke="#e2d6c4"/><text x="38" y="302" class="mute s">从前有个放羊的小孩，每天赶着羊群到山坡上吃草…</text>
+    <text x="30" y="326" class="mute s">11 条字幕 · 总长 48.5s</text>
+
+    <rect x="18" y="330" width="522" height="46" rx="10" class="soft"/>
+    <text x="30" y="350" class="ink t b">切分镜</text>
+    <text x="30" y="368" class="mute s">合并（推荐） · 每条一镜 → 10 镜</text>
+
+    <rect x="18" y="390" width="522" height="66" rx="12" class="accent"/>
+    <text x="34" y="419" fill="#fff" class="t b">⚡ 生成动画</text>
+    <text x="34" y="440" fill="#fff" class="s" opacity=".85">把任务直接交给 $hand-drawn-follow-animation</text>
   </g>
+
+  <text x="36" y="612" class="mute s">静帧与渲染（可选）收在折叠面板里 · 画面级调试用右上角的「调试台」</text>
 </svg>

@@ -68,11 +68,26 @@ export function speakingSeconds(text) {
   return cjk / 4.6 + latin / 2.6 + digits / 3.2 + other / 8;
 }
 
-/** Split a paragraph into clause-sized chunks that fit one caption line. */
-export function splitClauses(source, maxChars = 18) {
+/** Split a paragraph into clause-sized chunks, or into whole sentences. */
+export function splitClauses(source, maxChars = 18, sentenceMode = false) {
   const text = String(source || '').replace(/\r\n?/g, '\n').replace(/\s*\n+\s*/g, ' ').replace(/\s{2,}/g, ' ').trim();
   if (!text) return [];
   const sentences = text.split(new RegExp(`(?<=${SENTENCE_END.source})`)).map((s) => s.trim()).filter(Boolean);
+  if (sentenceMode) {
+    const limit = Math.max(18, maxChars * 2);
+    const chunks = [];
+    for (const sentence of sentences) {
+      // One sentence per caption; only over-long sentences fall back to clauses.
+      if ([...sentence].length <= limit) { chunks.push(sentence); continue; }
+      let buffer = '';
+      for (const part of sentence.split(new RegExp(`(?<=${CLAUSE_END.source})`)).map((s) => s.trim()).filter(Boolean)) {
+        if (buffer && [...buffer + part].length > limit) { chunks.push(buffer); buffer = ''; }
+        buffer += part;
+      }
+      if (buffer) chunks.push(buffer);
+    }
+    return chunks;
+  }
   const chunks = [];
   for (const sentence of sentences) {
     const clauses = sentence.split(new RegExp(`(?<=${CLAUSE_END.source})`)).map((s) => s.trim()).filter(Boolean);
@@ -112,8 +127,8 @@ function enforceMinimum(chunks, total, minSeconds) {
  * Turn one sentence/paragraph into timed cues.
  * `duration` (audio length) wins when provided; otherwise the estimate is used.
  */
-export function cuesFromText(source, { duration = 0, maxChars = 18, minSeconds = 1.4, maxSeconds = 9 } = {}) {
-  let chunks = splitClauses(source, maxChars);
+export function cuesFromText(source, { duration = 0, maxChars = 18, mode = 'clause', minSeconds = 1.4, maxSeconds = 9 } = {}) {
+  let chunks = splitClauses(source, maxChars, mode === 'sentence');
   if (!chunks.length) return [];
   const estimated = chunks.reduce((sum, chunk) => sum + speakingSeconds(chunk), 0);
   let total = Number(duration) > 0 ? Number(duration) : Math.max(chunks.length * minSeconds, estimated);

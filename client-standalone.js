@@ -1,5 +1,5 @@
 // Standalone fallback UI entry served inside DSH when client plugin loading is unavailable.
-// Same three-step flow as client.js (style -> audio/subtitles -> prompts), plain DOM only.
+// Two-step flow (style -> narration/config -> generate), plain DOM only.
 (() => {
   const root = document.getElementById('root');
   if (!root) return;
@@ -33,10 +33,19 @@
     .step.on{border-color:#a55848;background:#a5584814}.step.on i{background:#a55848;color:#fff}
     .step.done i{background:#6f8a6a;color:#fff}
     .body{display:flex;flex-direction:column;gap:10px;flex:1}
+    .styles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
     .card{display:flex;flex-direction:column;gap:6px;align-items:flex-start;text-align:left;padding:12px;border-radius:12px;background:#fffaf0;border:1px solid #e0d3bf;cursor:pointer;width:100%}
     .card.on{border-color:#a55848;box-shadow:inset 0 0 0 1px #a55848;background:#a5584810}
     .card b{font-size:14px}.card p{margin:0;font-size:12px;opacity:.7}
+    .card img{width:100%;height:104px;object-fit:contain;border-radius:8px;border:1px solid #e0d3bf;background:#f6f0e5;display:block}
     .swatch{display:flex;gap:5px}.swatch i{width:26px;height:9px;border-radius:3px;border:1px solid #00000014}
+    .cfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+    .cfg>div{display:flex;flex-direction:column;gap:5px;min-width:0}
+    .aspects{display:flex;gap:5px}
+    .aspects button{flex:1;font-size:11px;padding:5px 4px}
+    .aspects button.on{background:#a55848;border-color:#a55848;color:#fff}
+    .refimg{width:100%;max-height:90px;object-fit:contain;border:1px solid #e0d3bf;border-radius:8px;background:#f6f0e5}
+    .done{font-size:12px;background:#dde8da;color:#31512e;border:1px solid #b9d2b4;border-radius:10px;padding:9px 11px}
     .panel{border:1px solid #e0d3bf;border-radius:12px;padding:11px;display:flex;flex-direction:column;gap:8px;background:#fffaf0aa}
     .panel h4{margin:0;font-size:12px;letter-spacing:.02em}
     .small{font-size:11px;opacity:.7}
@@ -56,6 +65,7 @@
     .thumb img{width:100%;height:100%;object-fit:cover;display:block}
     .thumb span{position:absolute;left:3px;bottom:2px;background:#fffaf0;border-radius:4px;padding:0 4px;font-size:9px;max-width:86px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
     .canvas{position:relative;aspect-ratio:16/9;border:1px solid #e0d3bf;border-radius:10px;background:#f6f0e5;display:flex;align-items:center;justify-content:center;overflow:hidden}
+    .canvas.portrait{aspect-ratio:9/16;height:340px;width:auto;align-self:center}
     .canvas img{max-width:100%;max-height:100%;object-fit:contain}
     .safe{position:absolute;left:0;right:0;bottom:0;height:24%;border-top:1px dashed #a55848aa;background:#a5584808;pointer-events:none}
     .status{font-size:11px;opacity:.75;min-height:16px}
@@ -65,9 +75,9 @@
   document.head.append(css);
 
   const state = {
-    projects: [], id: '', project: null, dir: '', styles: [], step: 1, sceneIndex: 0,
-    busy: false, status: '就绪', bundle: null, report: null, preview: null,
-    srtMode: 'sentence', sentence: '', promptTab: 'stills', groupMode: 'auto', maxSeconds: 6, error: '',
+    projects: [], id: '', project: null, dir: '', styles: [], examples: [], step: 1, sceneIndex: 0,
+    busy: false, status: '就绪', bundle: null, report: null, preview: null, generated: null,
+    srtMode: 'sentence', sentence: '', granularity: 'clause', groupMode: 'auto', maxSeconds: 6, error: '',
   };
 
   function api(path, options = {}) {
@@ -87,13 +97,15 @@
   const fmt = (s) => { const v = Number(s); if (!v) return '—'; const m = Math.floor(v / 60); return m ? `${m}:${String(Math.floor(v % 60)).padStart(2, '0')}` : `${v.toFixed(1)}s`; };
   const stamp = (s) => `${String(Math.floor((Number(s) || 0) / 60)).padStart(2, '0')}:${String(Math.floor((Number(s) || 0) % 60)).padStart(2, '0')}`;
   const label = (value) => (value && typeof value === 'object' ? value.zh || value.en : value || '');
+  const aspectOf = (project) => (Number(project?.spec?.width) || 1920) >= (Number(project?.spec?.height) || 1080) ? '16:9' : '9:16';
+  const safePct = () => Math.round((Number(state.project?.caption_safe_ratio) || .24) * 100);
 
   async function refresh() { state.projects = (await api('/projects')).projects || []; }
   async function open(id) {
     const value = await api(`/projects/${encodeURIComponent(id)}`);
     state.id = id; state.project = value.project; state.dir = value.dir || '';
-    state.report = null; state.preview = null; state.sceneIndex = 0; state.bundle = null; state.bundleTried = false;
-    state.step = value.project?.scenes?.length ? 3 : 1;
+    state.report = null; state.preview = null; state.sceneIndex = 0; state.bundle = null; state.generated = null;
+    state.step = value.project?.scenes?.length ? 2 : 1;
     render();
   }
   async function persist() { await api(`/projects/${encodeURIComponent(state.id)}`, { method: 'PUT', body: JSON.stringify(state.project) }); }
@@ -113,7 +125,7 @@
   }
 
   function stepBar() {
-    const labels = ['选风格', '音轨 & 字幕', '提示词'];
+    const labels = ['选风格', '口播 & 配置'];
     return el('div', { class: 'steps' }, ...labels.map((name, index) => {
       const n = index + 1;
       return el('button', {
@@ -126,8 +138,9 @@
   function stepStyle() {
     const body = el('div', { class: 'body' });
     body.append(el('div', { class: 'panel' }, el('h4', {}, '选一个视觉风格'), el('div', { class: 'small' }, '风格只换颜料层：路径规划、时间轴和手部运动完全不变。')));
+    const grid = el('div', { class: 'styles' });
     for (const style of state.styles) {
-      body.append(el('button', {
+      grid.append(el('button', {
         class: `card${state.project?.style === style.id ? ' on' : ''}`,
         disabled: state.busy,
         onclick: () => run(async () => {
@@ -135,17 +148,60 @@
           await persist(); state.status = '风格已保存'; state.step = 2;
         }),
       },
+      style.thumb ? el('img', { src: style.thumb, alt: label(style.label), loading: 'lazy' }) : null,
       el('div', { class: 'swatch' }, ...(style.swatches || []).map((color) => el('i', { style: { background: color } }))),
       el('b', {}, label(style.label)),
       el('p', {}, label(style.tagline)),
       state.project?.style === style.id ? el('span', { class: 'small' }, '✓ 当前选择') : null));
     }
+    body.append(grid);
     return body;
   }
 
   function stepAudio() {
     const body = el('div', { class: 'body' });
     const audio = state.project?.audio || null;
+    const gender = state.project?.voice?.gender || 'male';
+    const ref = state.project?.character_ref || '';
+
+    const refInput = el('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', style: { display: 'none' } });
+    refInput.addEventListener('change', () => {
+      const file = refInput.files?.[0]; if (!file) return;
+      run(async () => {
+        const result = await api(`/projects/${encodeURIComponent(state.id)}/image?name=${encodeURIComponent(file.name)}`, { method: 'POST', body: file, headers: { 'content-type': file.type || 'application/octet-stream' } });
+        state.project = { ...state.project, character_ref: result.image };
+        await persist(); state.status = '人物参考图已上传';
+      }, '上传人物参考…');
+    });
+
+    const configPanel = el('div', { class: 'panel' },
+      el('h4', {}, '生成配置'),
+      el('div', { class: 'small' }, '画幅、主角性别与人物参考会写进交给 skill 的任务；配音用下方上传的音轨。'),
+      el('div', { class: 'cfg' },
+        el('div', {},
+          el('label', {}, '画幅'),
+          el('div', { class: 'aspects' }, ...[['16:9', 1920, 1080], ['9:16', 1080, 1920]].map(([id, w, h]) => el('button', {
+            class: aspectOf(state.project) === id ? 'on' : '',
+            onclick: () => run(async () => {
+              state.project = { ...state.project, aspect: id, spec: { ...(state.project.spec || {}), width: w, height: h, fps: state.project.spec?.fps || 24 } };
+              await persist(); state.status = `画幅已设为 ${id}`;
+            }, '设置画幅…'),
+          }, id)))),
+        el('div', {},
+          el('label', {}, '主角性别（配音一致）'),
+          el('select', { onchange: (e) => run(async () => {
+            state.project = { ...state.project, voice: { ...(state.project.voice || {}), gender: e.target.value } };
+            await persist(); state.status = '主角与配音性别已保存';
+          }, '保存…') },
+            el('option', { value: 'male', selected: gender === 'male' }, '男生 / 男声'),
+            el('option', { value: 'female', selected: gender === 'female' }, '女生 / 女声'))),
+        el('div', {},
+          el('label', {}, '人物参考图（可选）'),
+          ref ? el('img', { class: 'refimg', src: assetUrl(ref), alt: '人物参考' }) : el('button', { class: 'drop', onclick: () => refInput.click() }, '上传人物参考（ png / jpg / webp ）'),
+          ref ? el('button', { class: 'sm', onclick: () => run(async () => { state.project = { ...state.project, character_ref: '' }; await persist(); }, '移除…') }, '移除参考') : null,
+          refInput)),
+    );
+    body.append(configPanel);
     const audioInput = el('input', { type: 'file', accept: '.mp3,.wav,.m4a,.aac,.ogg,.flac', style: { display: 'none' } });
     audioInput.addEventListener('change', () => {
       const file = audioInput.files?.[0]; if (!file) return;
@@ -155,7 +211,7 @@
       }, '上传音轨…');
     });
     const audioPanel = el('div', { class: 'panel' },
-      el('h4', {}, '音轨'), el('div', { class: 'small' }, '上传你自己的配音或配乐，用来对齐字幕时间轴。'),
+      el('h4', {}, '配音音轨'), el('div', { class: 'small' }, '上传配音（性别与主角一致），用来对齐字幕时间轴；也可以只上传配乐。'),
       audio?.file
         ? el('div', { class: 'row' }, el('span', { class: 'chip' }, audio.name || 'audio', el('em', { style: { fontStyle: 'normal', opacity: .6 } }, fmt(audio.duration))),
           el('button', { class: 'sm', onclick: () => run(async () => { state.project = { ...state.project, audio: null }; await persist(); }, '移除音轨…') }, '移除'))
@@ -179,7 +235,7 @@
     const generateBtn = el('button', {
       class: 'primary sm', disabled: state.busy || !state.sentence.trim(),
       onclick: () => run(async () => {
-        const value = await api(`/projects/${encodeURIComponent(state.id)}/subtitles`, { method: 'POST', body: JSON.stringify({ text: state.sentence.trim(), duration: state.project?.audio?.duration || 0 }) });
+        const value = await api(`/projects/${encodeURIComponent(state.id)}/subtitles`, { method: 'POST', body: JSON.stringify({ text: state.sentence.trim(), maxChars: state.granularity === 'sentence' ? 30 : 18, mode: state.granularity, duration: state.project?.audio?.duration || 0 }) });
         state.project = value.project; state.status = `字幕已生成 · ${cues().length} 条`;
       }, '生成字幕…'),
     }, cues().length ? '重新生成' : '生成 SRT');
@@ -199,8 +255,22 @@
       state.srtMode === 'upload'
         ? el('button', { class: 'drop', onclick: () => srtInput.click() }, '点击选择 .srt 文件')
         : el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } },
+          el('div', { class: 'row' },
+            el('span', { class: 'small' }, '口播示例：'),
+            ...state.examples.map((example) => el('button', {
+              class: 'sm',
+              onclick: () => {
+                state.sentence = example.text; state.granularity = example.maxChars >= 30 ? 'sentence' : 'clause';
+                sentenceBox.value = state.sentence; generateBtn.disabled = state.busy || !state.sentence.trim();
+                state.status = `已填入「${label(example.label)}」，点生成 SRT`; render();
+              },
+            }, label(example.label)))),
           sentenceBox,
-          el('div', { class: 'row' }, generateBtn)),
+          el('div', { class: 'row' },
+            el('span', { class: 'small' }, '字幕粒度'),
+            el('button', { class: `tab${state.granularity === 'clause' ? ' on' : ''}`, onclick: () => { state.granularity = 'clause'; render(); } }, '短句'),
+            el('button', { class: `tab${state.granularity === 'sentence' ? ' on' : ''}`, onclick: () => { state.granularity = 'sentence'; render(); } }, '整句'),
+            generateBtn)),
       srtInput,
       cues().length ? el('div', { class: 'row' },
         el('span', { class: 'chip' }, `${cues().length} 条字幕`),
@@ -226,42 +296,40 @@
           class: 'primary', disabled: state.busy,
           onclick: () => run(async () => {
             const value = await api(`/projects/${encodeURIComponent(state.id)}/subtitles/apply`, { method: 'POST', body: JSON.stringify({ cues: cues(), mode: state.groupMode, maxSeconds: state.maxSeconds }) });
-            state.project = value.project; state.sceneIndex = 0; state.bundle = null; state.bundleTried = false;
-            state.status = `已生成 ${value.scenes?.length || 0} 个镜头`; state.step = 3;
+            state.project = value.project; state.sceneIndex = 0; state.bundle = null; state.generated = null;
+            state.status = `已生成 ${value.scenes?.length || 0} 个镜头，点「生成动画」交给 skill`;
           }, '切分镜…'),
         }, '应用为分镜'))));
     }
     return body;
   }
 
-  function stepPrompt() {
+  function stepFinish() {
     const body = el('div', { class: 'body' });
-    const tabs = el('div', { class: 'tabs' },
-      el('button', { class: `tab${state.promptTab === 'stills' ? ' on' : ''}`, onclick: () => { state.promptTab = 'stills'; render(); } }, '静帧提示词'),
-      el('button', { class: `tab${state.promptTab === 'agent' ? ' on' : ''}`, onclick: () => { state.promptTab = 'agent'; render(); } }, 'Agent 任务'),
-      el('button', { class: `tab${state.promptTab === 'anchor' ? ' on' : ''}`, onclick: () => { state.promptTab = 'anchor'; render(); } }, '风格锚点'));
-    const panel = el('div', { class: 'panel' }, el('h4', {}, '提示词'), el('div', { class: 'small' }, '静帧提示词给生图用；Agent 任务整段发给 Agent，它会按 skill 跑完绘画与出片。'), tabs);
-    if (!state.bundle) {
-      panel.append(el('div', { class: 'small' }, scenes().length ? '正在生成提示词…' : '先切分镜，才能生成提示词。'));
-    } else if (state.promptTab === 'agent') {
-      panel.append(el('div', { class: 'row' },
-        el('button', { class: 'primary sm', onclick: () => copy(state.bundle.agentTask) }, '复制 Agent 任务'),
-        el('button', { class: 'sm', onclick: () => copy(state.bundle.agentTask, 'agent') }, '复制')),
-      el('pre', {}, state.bundle.agentTask));
-    } else if (state.promptTab === 'anchor') {
-      panel.append(el('pre', {}, state.bundle.style.anchor));
-    } else {
-      for (const row of state.bundle.scenes) {
-        panel.append(el('div', { class: 'panel', style: { background: 'transparent' } },
-          el('h4', {}, `${row.index + 1}. ${row.title} · ${fmt(row.duration)}`),
-          el('pre', {}, row.imagePrompt),
-          el('div', { class: 'row' },
-            el('button', { class: 'sm', onclick: () => copy(row.imagePrompt, row.title) }, '复制提示词'),
-            el('button', { class: 'sm', onclick: () => copy(row.routeNotes, row.title) }, '复制绘制要求'))));
-      }
-    }
-    body.append(panel);
+    const total = (scenes().reduce((sum, row) => sum + (Number(row.duration) || 0), 0)).toFixed(1);
+    const genderLabel = state.project?.voice?.gender === 'female' ? '女生 / 女声' : '男生 / 男声';
+    const generate = () => run(async () => {
+      await persist();
+      await loadBundle();
+      state.generated = { ...state.bundle.config, scenes: scenes().length, seconds: total };
+      await copy(state.bundle.agentTask, '任务');
+      state.status = `已生成动画任务 · ${scenes().length} 镜 / ${total}s，已复制到剪贴板`;
+    }, '生成动画…');
 
+    body.append(el('div', { class: 'panel' },
+      el('h4', {}, '配置完成，开始生成'),
+      el('div', { class: 'small' }, `${aspectOf(state.project)} · ${genderLabel} · ${state.project?.character_ref ? '已上传人物参考' : '无人物参考'} · ${scenes().length} 镜 / ${total}s。生成会把完整任务复制给 Agent，由 $hand-drawn-follow-animation 完成绘画与出片。`),
+      el('div', { class: 'row' },
+        el('button', { class: 'primary', disabled: state.busy || !scenes().length, onclick: generate }, '⚡ 生成动画'),
+        el('button', { disabled: state.busy || !scenes().length, onclick: () => renderJob('plan') }, '预检'),
+        el('button', { onclick: () => { state.step = 1; render(); } }, '← 返回选风格')),
+      state.generated ? el('div', { class: 'done' }, `✓ 已生成 ${state.generated.scenes} 镜 / ${state.generated.seconds}s · ${state.generated.aspect} · ${state.generated.voiceLabel}，任务已复制，发给 Agent 即可。`) : null,
+    ));
+    return body;
+  }
+
+  function stepAdvanced() {
+    const body = el('div', { class: 'body' });
     const stillInput = el('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', style: { display: 'none' } });
     stillInput.addEventListener('change', () => {
       const file = stillInput.files?.[0]; if (!file) return;
@@ -275,9 +343,11 @@
     const previewScene = state.preview?.scenes?.[state.sceneIndex];
     const src = previewScene ? assetUrl(`out/preview/${previewScene.dir}/0000.jpg`) : assetUrl(scene?.image);
     if (src) canvas.append(el('img', { src, alt: scene?.title || '' })); else canvas.append(el('div', { class: 'small' }, '尚未导入静帧'));
+    if (aspectOf(state.project) === '9:16') canvas.classList.add('portrait');
     canvas.append(el('div', { class: 'safe' }));
 
-    body.append(el('div', { class: 'panel' },
+    const advanced = el('details', { open: false }, el('summary', { class: 'small' }, `静帧与渲染（可选） · ${scenes().length} 镜`));
+    advanced.append(el('div', { class: 'panel' },
       el('h4', {}, `镜头与静帧 · ${scenes().length}`),
       el('div', { class: 'strip' }, ...scenes().map((row, index) => {
         const thumb = el('button', { class: 'thumb', 'aria-current': index === state.sceneIndex, onclick: () => { state.sceneIndex = index; render(); } });
@@ -286,7 +356,7 @@
         return thumb;
       })),
       canvas,
-      el('div', { class: 'small' }, '底部 24% 为字幕安全区'),
+      el('div', { class: 'small' }, `底部 ${safePct()}% 为字幕安全区`),
       scenes().some((row) => !row.image) ? el('div', { class: 'warn' }, `⚠ ${scenes().filter((row) => !row.image).length} / ${scenes().length} 个镜头还没有静帧，出片会是空白页`) : null,
       el('div', { class: 'row' },
         el('button', { class: 'sm', disabled: state.busy, onclick: () => stillInput.click() }, '导入静帧'),
@@ -299,15 +369,13 @@
 
     const report = el('pre', { class: 'small', style: { maxHeight: '140px' } },
       state.report ? JSON.stringify({ ok: state.report.ok, failures: state.report.failures, scene: state.report.scenes?.[state.sceneIndex] }, null, 2) : '尚无质量报告');
-    body.append(el('details', {}, el('summary', { class: 'small' }, '质量报告'), report));
-    body.append(el('div', { class: 'row' },
-      el('button', { onclick: () => { state.step = 2; render(); } }, '← 上一步'),
-      el('button', { disabled: state.busy || !scenes().length, onclick: () => run(async () => { await loadBundle(); state.status = '提示词已更新'; }, '生成提示词…') }, '↻ 重新生成提示词')));
-    body.append(el('div', { class: 'row', style: { borderTop: '1px solid #e0d3bf', paddingTop: '8px' } },
+    advanced.append(el('details', {}, el('summary', { class: 'small' }, '质量报告'), report));
+    advanced.append(el('div', { class: 'row', style: { borderTop: '1px solid #e0d3bf', paddingTop: '8px' } },
       el('button', { disabled: state.busy, onclick: () => run(async () => { await persist(); state.status = '已保存'; }, '保存…') }, '保存'),
       el('button', { disabled: state.busy || !scenes().length, onclick: () => renderJob('plan') }, '路线预检'),
       el('button', { disabled: state.busy || !scenes().length, onclick: () => renderJob('preview') }, '渲染预览'),
       el('button', { class: 'primary', disabled: state.busy || !scenes().length, onclick: () => renderJob('film') }, '导出 H.264')));
+    body.append(advanced);
     return body;
   }
 
@@ -335,19 +403,20 @@
 
     if (!state.project) { app.append(el('div', { class: 'small' }, '新建工程开始。')); root.append(app); return; }
     app.append(stepBar());
-    app.append(state.step === 1 ? stepStyle() : state.step === 2 ? stepAudio() : stepPrompt());
+    if (state.step === 1) app.append(stepStyle());
+    else {
+      if (scenes().length) app.append(stepGenerate());
+      app.append(stepAudio());
+      if (scenes().length) app.append(stepAdvanced());
+    }
     app.append(el('div', { class: 'status' }, state.status));
     root.append(app);
-
-    if (state.step === 3 && !state.bundle && !state.bundleTried && scenes().length && !state.busy) {
-      state.busy = true; state.bundleTried = true;
-      loadBundle().then(() => { state.busy = false; render(); }).catch((e) => { state.busy = false; state.status = e.message; render(); });
-    }
   }
 
   (async () => {
     try {
       api('/styles').then((value) => { if (value?.styles) { state.styles = value.styles; render(); } }).catch(() => {});
+      api('/examples').then((value) => { if (value?.examples) { state.examples = value.examples; render(); } }).catch(() => {});
       await refresh();
       if (state.projects.length) await open(state.projects[0].id);
       else { const created = await api('/projects', { method: 'POST', body: JSON.stringify({ title: '手绘动画' }) }); await refresh(); await open(created.id); }

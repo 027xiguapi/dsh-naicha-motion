@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180">
+  <defs>
+    <pattern id="dots" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="#2b395c" opacity=".35"/></pattern>
+  </defs>
+  <rect width="320" height="180" fill="#f7f1e3"/>
+  <rect x="0" y="0" width="320" height="52" fill="#2b395c"/>
+  <rect x="0" y="52" width="320" height="10" fill="#eebe5a"/>
+  <rect x="24" y="76" width="272" height="88" fill="#568a7a"/>
+  <rect x="24" y="76" width="272" height="88" fill="url(#dots)"/>
+  <circle cx="230" cy="52" r="34" fill="#eebe5a"/>
+  <path d="M104 88h120l-12 58h-96z" fill="#f7f1e3" stroke="#2b395c" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M220 96c22-4 32 4 30 18-2 12-14 18-28 14" fill="none" stroke="#2b395c" stroke-width="4"/>
+  <path d="M108 86c-4-26 8-44 30-46-2 24-12 40-30 46z" fill="#e2584a" stroke="#2b395c" stroke-width="3"/>
+  <path d="M142 84c0-30 14-50 36-50-4 26-16 42-36 50z" fill="#e2584a" stroke="#2b395c" stroke-width="3"/>
+  <rect x="96" y="146" width="136" height="6" fill="#2b395c"/>
+  <g fill="#e2584a"><circle cx="126" cy="128" r="5"/><circle cx="144" cy="130" r="5"/><circle cx="162" cy="128" r="5"/></g>
+  <rect x="24" y="76" width="272" height="88" fill="none" stroke="#2b395c" stroke-width="3"/>
+</svg>
