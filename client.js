@@ -303,6 +303,14 @@ window.__ModuleLoader__.load({
       const gender = project?.voice?.gender === 'female' ? 'female' : 'male';
       const actorLabel = gender === 'female' ? t.female : t.male;
 
+      const persist = useCallback(async (next) => {
+        if (!next) return null;
+        const value = await api(`/projects/${encodeURIComponent(projectId)}`, { method: 'PUT', body: JSON.stringify(next) });
+        setProject(value.project || next);
+        await refreshList().catch(() => {});
+        return value.project || next;
+      }, [api, projectId, refreshList]);
+
       const patchProject = useCallback(async (patch) => {
         const next = { ...projectRef.current, ...patch };
         setProject(next);
@@ -330,14 +338,6 @@ window.__ModuleLoader__.load({
         if (!relative || !projectId) return '';
         return `${API}/projects/${encodeURIComponent(projectId)}/file/${relative.split('/').map(encodeURIComponent).join('/')}`;
       }, [projectId]);
-
-      const persist = useCallback(async (next) => {
-        if (!next) return null;
-        const value = await api(`/projects/${encodeURIComponent(projectId)}`, { method: 'PUT', body: JSON.stringify(next) });
-        setProject(value.project || next);
-        await refreshList().catch(() => {});
-        return value.project || next;
-      }, [api, projectId, refreshList]);
 
       const patchScene = useCallback((patch) => {
         setProject((old) => {

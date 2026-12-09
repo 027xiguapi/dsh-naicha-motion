@@ -109,11 +109,11 @@ assert.equal(sandboxWindow.entry.id, 'dsh-naicha-motion');
 // destructures at factory time, so a stub keeps this check dependency free.
 const stubReact = {
   createElement: (...args) => ({ args }),
-  useState: () => [undefined, () => {}],
+  useState: (initial) => [typeof initial === 'function' ? initial() : initial, () => {}],
   useEffect: () => {},
-  useCallback: (fn) => fn,
+  useCallback: (fn, deps) => { if (deps) assert.ok(Array.isArray(deps)); return fn; },
   useMemo: (fn) => fn(),
-  useRef: () => ({ current: null }),
+  useRef: (initial) => ({ current: initial ?? null }),
 };
 const exportsObject = sandboxWindow.entry.factory((name) => (name === 'react' ? stubReact : undefined));
 let tabType;
@@ -130,6 +130,12 @@ assert.equal(tabType.kind, 'naicha-motion-workbench');
 assert.equal(typeof tabType.title, 'function');
 assert.equal(tabType.guide.length, 1, 'one quick card in the sidebar start page');
 assert.ok(panel, 'the sidebar body must be registered');
+
+// Execute the component body once. Registration alone never evaluates hook
+// dependency arrays, so a `const` read before its declaration (TDZ) would
+// otherwise slip through — e.g. patchProject depending on a later persist.
+assert.doesNotThrow(() => panel({ useTabInfo: () => null }), 'panel body must render without TDZ errors');
+step('client: panel body executes with stub hooks');
 
 // The wizard: three style buttons with images, then one config step that
 // generates the hand-off task directly (no separate prompt page).
