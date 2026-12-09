@@ -144,6 +144,7 @@ for (const marker of ['编辑式线稿', '复古海报插画', '3D 黏土风', '
   assert.ok(source.includes(marker), `client.js must mention ${marker}`);
 }
 assert.ok(!source.includes('step3:'), 'the old third step must be gone');
+assert.ok(!source.includes('nms-status'), 'the bottom status bar must be gone');
 step('client: tab type + guide card + two-step wizard with images/config/generate');
 
 console.log('\nall client checks passed');

@@ -175,7 +175,6 @@ window.__ModuleLoader__.load({
 .nms-canvas .nms-safe{position:absolute;left:0;right:0;bottom:0;height:24%;border-top:1px dashed rgba(165,88,72,.65);background:rgba(165,88,72,.04);pointer-events:none}
 .nms-placeholder{opacity:.55;text-align:center;padding:16px;font-size:11px}
 .nms-foot{display:flex;gap:6px;align-items:center;flex-wrap:wrap;border-top:1px solid rgba(127,127,127,.22);padding-top:8px}
-.nms-status{font-size:11px;opacity:.72;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nms-file{display:none}
 .nms-details summary{cursor:pointer;font-size:11px;opacity:.72;list-style:none}
 .nms-details summary::-webkit-details-marker{display:none}
@@ -233,7 +232,7 @@ window.__ModuleLoader__.load({
       const [styles, setStyles] = useState(FALLBACK_STYLES);
       const [step, setStep] = useState(1);
       const [busy, setBusy] = useState(false);
-      const [status, setStatus] = useState(t.ready);
+      const [, setStatus] = useState(t.ready);
       const [error, setError] = useState('');
       const [retryNonce, setRetryNonce] = useState(0);
       const [srtMode, setSrtMode] = useState('sentence');
@@ -788,7 +787,6 @@ window.__ModuleLoader__.load({
         !project
           ? h('div', { className: 'nms-placeholder' }, t.empty)
           : step === 1 ? step1 : step2,
-        h('div', { className: 'nms-status' }, status),
       );
     }
 
