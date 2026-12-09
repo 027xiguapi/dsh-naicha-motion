@@ -77,6 +77,9 @@ check('GET /styles (3 styles)', r.status === 200 && styles.styles.length === 3 &
 check('styles carry preview images', styles.styles.every((s) => typeof s.thumb === 'string' && s.thumb.startsWith('/naicha/assets/')), JSON.stringify(styles.styles.map((s) => s.thumb)));
 r = await invoke({ path: '/naicha/assets/style-line-art.svg' });
 check('GET style thumbnail', r.status === 200 && /image\/svg\+xml/.test(String(r.headers['content-type'])) && r.body.includes('<svg'), `status ${r.status}`);
+check('assets route registered with DSH webServer',
+  routes.some((route) => route.kind === 'prefix' && route.path === '/naicha/assets'),
+  JSON.stringify(routes.filter((route) => route.path).map((route) => `${route.kind}:${route.path}`)));
 r = await invoke({ path: '/naicha/api/examples' });
 const examples = asJson(r);
 check('GET /examples (wolf fable)', r.status === 200 && examples.examples.some((e) => e.id === 'wolf' && e.text.includes('狼来了')), r.body.toString().slice(0, 120));

@@ -490,6 +490,7 @@ function registerServer(ctx, store) {
     ['exact', `${ROUTE}/console`],
     ['exact', `${ROUTE}/console/`],
     ['exact', `${ROUTE}/console.js`],
+    ['prefix', `${ROUTE}/assets`],
     ['prefix', `${ROUTE}/api`],
   ];
   const disposers = routes.map(([kind, path]) => ctx.webServer.register({ kind, path, handler }));
