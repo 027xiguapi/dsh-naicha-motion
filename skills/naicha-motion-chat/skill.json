@@ -1,0 +1,12 @@
+{
+  "surfaces": [
+    "builtin",
+    "codex-acp",
+    "claude-acp",
+    "codex-external",
+    "external"
+  ],
+  "descriptions": {
+    "builtin": "在聊天框里一步步做完手绘跟随动画（口播→风格→字幕/分镜→静帧→预检调整→出片）。用户说做动画/手绘动画/奶茶动画/改第几镜时使用；复用 dsh-naicha-motion 插件的 naicha_* 工具。"
+  }
+}

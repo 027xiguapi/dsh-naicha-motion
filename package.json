@@ -31,6 +31,8 @@
     "cordis.patch.yml",
     "python/*.py",
     "scripts/dev-server.mjs",
+    "scripts/naicha-cli.mjs",
+    "skills",
     "assets",
     "demo/project.json",
     "demo/assets",
@@ -39,7 +41,7 @@
     "icon.svg"
   ],
   "scripts": {
-    "check": "node --check index.js && node --check client.js && node --check client-standalone.js && node --check console.js && node --check styles.js && node --check subtitles.js && node --check prompt.js && node --check examples.js && node scripts/smoke-host.mjs && node scripts/check-client.mjs",
+    "check": "node --check index.js && node --check client.js && node --check client-standalone.js && node --check console.js && node --check styles.js && node --check subtitles.js && node --check prompt.js && node --check examples.js && node --check scripts/naicha-cli.mjs && node scripts/smoke-host.mjs && node scripts/check-client.mjs",
     "dev": "node scripts/dev-server.mjs",
     "audit": "node scripts/audit.mjs"
   },

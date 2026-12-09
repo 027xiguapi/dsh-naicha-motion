@@ -19,11 +19,21 @@ DeepSeek Harness 插件：右侧栏的**手绘跟随动画工作台**，两步�
 | 字幕时间轴 | `subtitles.js` | SRT 解析与序列化、短句/整句切分与配时、字幕合并成镜头 |
 | 口播示例 | `examples.js` | 「狼来了」寓言，一键填入并生成 SRT |
 | 提示词 | `prompt.js` | 逐镜静帧提示词、绘制要求、带画幅/主角/配音/参考图的 Agent 任务 |
-| Agent 工具 | `index.js` | 工程读写、字幕生成、切分镜、提示词、渲染，共 7 个 |
+| Agent 工具 | `index.js` | 工程读写、字幕生成、切分镜、提示词、静帧导入、渲染，共 8 个 |
 | Python 渲染器 | `python/naicha_render.py` | `plan` / `preview` / `film` / `thumb`，支持 16:9 与 9:16，成片合入上传音轨 |
+| 聊天工作流 | `skills/naicha-motion-chat/` + `scripts/naicha-cli.mjs` | WorkBuddy / DSH 两个聊天框里一步步做完动画的 Skill 与驱动 CLI |
 | 演示工程 | `demo/` | 三镜奶茶示例，含脚本生成的占位静帧 |
 
 使用说明与限制见 [docs/DETAIL.md](docs/DETAIL.md)。
+
+## 聊天框里做动画（不用侧边栏）
+
+除了右侧栏工作台，插件还提供**纯聊天入口**：装好 `naicha-motion-chat` Skill 后，在聊天框说一句「把这段话做成手绘动画」，Agent 会按七步带你走完：建工程 → 选风格 → 字幕/音轨 → 切分镜 → 逐镜静帧 → 预检调整 → 出片。每步先说明、做完回显、进下一步前确认；出图前会告知积分消耗。
+
+- WorkBuddy：把 `skills/naicha-motion-chat/` 安装为 Skill（入口 `SKILL.workbuddy.md` → `SKILL.md`），由 `scripts/naicha-cli.mjs` 驱动本地引擎。
+- DSH：把同一目录安装为 Skill（入口 `SKILL.dsh.md` → `SKILL.md` + `skill.json`），复用插件的 `naicha_*` 工具。
+
+两个环境读写同一份 `projects/<id>/`，和侧边栏互通。共享流程协议见 [docs/chat-workflow.md](docs/chat-workflow.md)，CLI 命令见 `skills/naicha-motion-chat/references/cli.md`。聊天版依赖 Python 3 + NumPy + Pillow；默认 `python` 缺依赖时用 `NAICHA_PYTHON` 指向带依赖的解释器（skill 会自动探测并提示）。
 
 ## 安装
 
