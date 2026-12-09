@@ -16,11 +16,12 @@ const plugin = await import(pathToFileURL(path.join(ROOT, 'index.js')).href);
 
 let handler;
 const tools = [];
+const routeTable = [];
 const ctx = {
   logger: { info() {}, warn() {} },
   effect(fn) { fn(); return () => {}; },
   inject(_d, cb) { cb(); },
-  webServer: { register(route) { handler = route.handler; return () => {}; } },
+  webServer: { register(route) { handler = route.handler; routeTable.push({ kind: route.kind, path: route.path }); return () => {}; } },
   tools: { register(definition) { tools.push(definition.name); return () => {}; } },
 };
 const workspace = mkdtempSync(path.join(tmpdir(), 'naicha-audit-'));
@@ -53,6 +54,13 @@ const record = (group, feature, ok, note = '') => rows.push({ group, feature, ok
 record('插件', 'Host 插件可 apply（webServer + tools 注入）', true, `${tools.length} 个工具`);
 record('插件', 'Agent 工具齐备', tools.length === 7, tools.join(', '));
 record('插件', 'WebServer 路由注册（prefix /naicha/）', typeof handler === 'function');
+record('插件', '路由表：页面用 exact、API 用独立 prefix（避免裸 prefix 只匹配 /naicha/）',
+  routeTable.filter((r) => r.kind === 'prefix').length === 1
+  && routeTable.some((r) => r.kind === 'prefix' && r.path === '/naicha/api')
+  && routeTable.filter((r) => r.kind === 'exact').length >= 6,
+  routeTable.map((r) => `${r.kind}:${r.path}`).join(' '));
+record('插件', 'Host inject 只声明 Host 服务（否则插件停在 pending → 全 404）',
+  JSON.stringify((await import(pathToFileURL(path.join(ROOT, 'index.js')).href)).inject) === JSON.stringify(['webServer', 'tools']));
 
 // --- 2. 侧边栏快捷按钮 ------------------------------------------------------
 const clientSource = readFileSync(path.join(ROOT, 'client.js'), 'utf8');

@@ -38,7 +38,7 @@ window.__ModuleLoader__.load({
         qaOk: 'QA 通过', qaFail: 'QA 有问题', refreshPrompt: '重新生成提示词',
         missingStills: '个镜头还没有静帧，出片会是空白页',
         console: '调试台', consoleHint: '打开调试台：实时日志、区域/顺序/权重编辑、QA 诊断',
-        running: '正在处理…', ready: '就绪', apiError: '本地服务不可用。请重载 DSH 窗口或检查插件日志。',
+        running: '正在处理…', ready: '就绪', apiError: '本地服务不可用。请重载 DSH 窗口或检查插件日志。', retry: '重试',
         styleSaved: '风格已保存', audioSaved: '音轨已上传', srtSaved: '字幕已保存', realigned: '时间轴已按音轨对齐',
         empty: '新建工程开始。', promptReady: '提示词已生成',
         frame: '帧', generatingPrompt: '正在生成提示词…',
@@ -71,7 +71,7 @@ window.__ModuleLoader__.load({
         qaOk: 'QA passed', qaFail: 'QA needs attention', refreshPrompt: 'Rebuild prompts',
         missingStills: 'scenes have no still yet — the film would be blank',
         console: 'Console', consoleHint: 'Open the console: live logs, region/order/weight editing, QA diagnostics',
-        running: 'Working…', ready: 'Ready', apiError: 'Local service unavailable. Reload DSH or check the plugin log.',
+        running: 'Working…', ready: 'Ready', apiError: 'Local service unavailable. Reload DSH or check the plugin log.', retry: 'Retry',
         styleSaved: 'Style saved', audioSaved: 'Audio uploaded', srtSaved: 'Subtitles saved', realigned: 'timeline re-aligned to audio',
         empty: 'Create a project to begin.', promptReady: 'Prompts ready',
         frame: 'frame', generatingPrompt: 'Building prompts…',
@@ -199,6 +199,7 @@ window.__ModuleLoader__.load({
       const [busy, setBusy] = useState(false);
       const [status, setStatus] = useState(t.ready);
       const [error, setError] = useState('');
+      const [retryNonce, setRetryNonce] = useState(0);
       const [srtMode, setSrtMode] = useState('sentence');
       const [sentence, setSentence] = useState('');
       const [sceneIndex, setSceneIndex] = useState(0);
@@ -251,6 +252,7 @@ window.__ModuleLoader__.load({
         let alive = true;
         (async () => {
           try {
+            setError('');
             const active = tabActions?.getState?.() || null;
             const currentId = navigationProjectId || projectFromAddress || active?.projectId;
             api('/styles').then((value) => { if (alive && value?.styles?.length) setStyles(value.styles); }).catch(() => {});
@@ -269,7 +271,7 @@ window.__ModuleLoader__.load({
           }
         })();
         return () => { alive = false; };
-      }, []);
+      }, [retryNonce]);
 
       const scenes = project?.scenes || [];
       const scene = scenes[sceneIndex] || null;
@@ -699,7 +701,10 @@ window.__ModuleLoader__.load({
       return h('div', { className: 'nms-root' },
         h('style', null, CSS),
         header,
-        error ? h('div', { className: 'nms-warn', role: 'alert' }, `${t.apiError} ${error}`) : null,
+        error ? h('div', { className: 'nms-warn', role: 'alert' },
+          `${t.apiError} ${error}`,
+          h('button', { className: 'nms-btn nms-btn-sm', style: { marginLeft: '6px' }, onClick: () => setRetryNonce((n) => n + 1) }, t.retry),
+        ) : null,
         project ? h(Stepper, { step, onPick: setStep, t }) : null,
         !project
           ? h('div', { className: 'nms-placeholder' }, t.empty)

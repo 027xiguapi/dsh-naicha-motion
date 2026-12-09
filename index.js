@@ -373,7 +373,10 @@ function registerTools(ctx, store) {
 }
 
 function registerServer(ctx, store) {
-  return ctx.webServer.register({ kind: 'prefix', path: `${ROUTE}/`, handler: async (req, res) => {
+  // Mirror drawai's proven shape: explicit `exact` routes for pages/assets and a
+  // `prefix` route for the API. A single `prefix` on `/naicha/` only matched the
+  // bare `/naicha/` path in this DSH build, so every API call fell through to 404.
+  const handler = async (req, res) => {
     try {
       const url = new URL(req.url || '/', 'http://localhost');
       if (url.pathname === `${ROUTE}/` || url.pathname === `${ROUTE}/editor.html`) {
@@ -389,6 +392,7 @@ function registerServer(ctx, store) {
       if (!url.pathname.startsWith(`${ROUTE}/api/`)) return json(res, 404, { error: 'not found' });
       const apiPath = url.pathname.slice(`${ROUTE}/api`.length);
       if (req.method === 'OPTIONS') { res.writeHead(204, { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'GET,POST,PUT,DELETE,OPTIONS' }); return res.end(); }
+      if (req.method === 'GET' && apiPath === '/version') return json(res, 200, { ok: true, version: '0.3.0', routes: 'split' });
       if (req.method === 'GET' && apiPath === '/styles') return json(res, 200, { styles: STYLES.map(({ id, label, tagline, swatches }) => ({ id, label, tagline, swatches })) });
       if (req.method === 'GET' && apiPath === '/projects') return json(res, 200, { projects: await store.list() });
       if (req.method === 'POST' && apiPath === '/projects') return json(res, 201, await store.create((await readJsonBody(req, 32768)).title));
@@ -455,40 +459,36 @@ function registerServer(ctx, store) {
       if (res.headersSent) { try { res.end(); } catch { /* already closed */ } return undefined; }
       return json(res, 400, { error: error?.message || String(error) });
     }
-  } });
-}
+  };
 
-function localeText(ctx, key, fallback) {
-  try {
-    const bound = ctx.locale?.bind?.('naichaMotion');
-    const value = typeof bound === 'function' ? bound(key) : null;
-    if (typeof value === 'string' && value) return value;
-  } catch { /* locale service unavailable in offline smoke tests */ }
-  return fallback;
+  const routes = [
+    ['exact', ROUTE],
+    ['exact', `${ROUTE}/`],
+    ['exact', `${ROUTE}/editor.html`],
+    ['exact', `${ROUTE}/client-standalone.js`],
+    ['exact', `${ROUTE}/client.js`],
+    ['exact', `${ROUTE}/console`],
+    ['exact', `${ROUTE}/console/`],
+    ['exact', `${ROUTE}/console.js`],
+    ['prefix', `${ROUTE}/api`],
+  ];
+  const disposers = routes.map(([kind, path]) => ctx.webServer.register({ kind, path, handler }));
+  return () => {
+    for (const dispose of disposers) { try { dispose?.(); } catch { /* already gone */ } }
+  };
 }
 
 export const name = 'naicha-motion';
-export const inject = ['webServer', 'tools', 'sidebarRightTabs', 'slots', 'locale'];
+/**
+ * Host-side services only. `sidebarRightTabs`, `slots` and `locale` live in the
+ * browser half (client.js); declaring them here would leave the Host plugin
+ * permanently `pending`, so no route would ever be registered and every
+ * /naicha/api/* request would fall through to the SPA (HTTP 404).
+ */
+export const inject = ['webServer', 'tools'];
 export function apply(ctx, config = {}) {
   const root = path.resolve(config.workspaceRoot || path.join(HERE, 'projects'));
   const store = createStore(root);
-  if (typeof ctx.locale?.register === 'function') {
-    try { ctx.effect(() => ctx.locale.register('naichaMotion', { zh, en }), 'naicha-motion: locale'); }
-    catch (error) { ctx.logger?.warn?.(`naicha-motion: locale: ${String(error)}`); }
-  }
-  const title = () => localeText(ctx, 'meta.title', zh.meta.title);
-  const description = () => localeText(ctx, 'meta.description', zh.meta.description);
-  if (ctx.sidebarRightTabs?.register) {
-    ctx.effect(() => ctx.sidebarRightTabs.register({
-      id: 'dsh-naicha-motion',
-      kind: 'naicha-motion-workbench',
-      title,
-      guide: [{ id: 'editor', order: 42, title, description }],
-    }), 'naicha-motion: sidebar tab type');
-  }
-  if (ctx.slots?.inject && ctx.slots?.register) {
-    ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({ name: 'sidebar.right.pane.tab', key: 'dsh-naicha-motion' }, () => null)), 'naicha-motion: sidebar panel');
-  }
-  if (ctx.webServer?.register) ctx.effect(() => registerServer(ctx, store), 'naicha-motion: web routes');
+  ctx.effect(() => registerServer(ctx, store), 'naicha-motion: web routes');
   registerTools(ctx, store);
 }
